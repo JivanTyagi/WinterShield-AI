@@ -10,10 +10,17 @@ import { calculateOffsets, iso } from "./etaCalculator.js";
 import { normalizeForecast } from "./forecastAdapter.js";
 import { optimizeDepartures } from "./departureOptimizer.js";
 
+// Direct engine callers can still supply the original plain provider functions.
+function unpack(result, provider, clock) {
+  if (result?.metadata) {
+    return { value: result.value, source: { ...result.metadata, retrievedAt: result.metadata.fetchedAt } };
+  }
+  return { value: result, source: { provider, retrievedAt: iso(clock()) } };
+}
+
 async function loadForecast(kind, fetchBatch, checkpoints, clock, provider) {
   try {
-    const batch = await fetchBatch(checkpoints);
-    const source = { provider, retrievedAt: iso(clock()) };
+    const { value: batch, source } = unpack(await fetchBatch(checkpoints), provider, clock);
     const series = normalizeForecast(batch, checkpoints, kind, source);
     return { series, source };
   } catch (error) {
@@ -37,18 +44,16 @@ export async function analyzeJourney(input, options = {}) {
   const now = clock();
   const journey = validateJourney(input, now);
   const { origin, destination, requestedDeparture, flexibilityHours } = journey;
-  let route;
+  let routeResult;
   try {
-    route = await routing(origin, destination);
+    routeResult = await routing(origin, destination);
   } catch (error) {
     if (error instanceof JourneyError) throw error;
     const code = error.code === "INVALID_RESPONSE" ? "INVALID_ROUTE_GEOMETRY" : "ROUTE_UNAVAILABLE";
     throw new JourneyError(code, error instanceof ProviderError ? error.message : "Road route unavailable");
   }
-  const routeSource = {
-    provider: fixture ? "Demo fixture" : "openrouteservice by HeiGIT / OpenStreetMap contributors",
-    retrievedAt: iso(clock()),
-  };
+  const routeProvider = fixture ? "Demo fixture" : "openrouteservice by HeiGIT / OpenStreetMap contributors";
+  const { value: route, source: routeSource } = unpack(routeResult, routeProvider, clock);
   const sampled = sampleRoute(route, limits);
   const { checkpoints, etaEstimationMethod } = calculateOffsets(route, sampled);
   const [meteo, air] = await Promise.all([

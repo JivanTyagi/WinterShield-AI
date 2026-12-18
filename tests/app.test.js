@@ -102,6 +102,20 @@ test("a location search with no matches returns an empty list", async () => {
   expect(await response.json()).toEqual({ success: true, data: [] });
 });
 
+test("repeated location searches reuse the first valid response", async () => {
+  const place = {
+    id: 2, name: "Chandigarh", state: "Chandigarh", country: "India",
+    latitude: 30.73629, longitude: 76.7884, timezone: "Asia/Kolkata",
+  };
+  geocode.mockResolvedValue([place]);
+  const first = await fetch(`${baseUrl}/api/locations?q=Chandigarh`);
+  const second = await fetch(`${baseUrl}/api/locations?q=chandigarh`);
+  expect(first.headers.get("x-cache")).toBe("miss");
+  expect(second.headers.get("x-cache")).toBe("hit");
+  expect(await second.json()).toEqual(await first.json());
+  expect(geocode).toHaveBeenCalledTimes(1);
+});
+
 test.each([
   [new ProviderError("private details"), 502, "PROVIDER_UNAVAILABLE", "Provider unavailable. Try again later."],
   [new ProviderError("private details", true, "PROVIDER_TIMEOUT"), 504, "PROVIDER_TIMEOUT", "Provider timed out. Try again later."],

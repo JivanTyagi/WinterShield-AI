@@ -53,3 +53,37 @@ The planned AWS stack includes Amplify, API Gateway, Lambda, DynamoDB, CloudWatc
 ## Development credits
 
 The frontend uses React, React DOM, Vite, the React Vite plugin, Tailwind CSS and its Vite plugin. The backend uses Node.js ES modules, Express, dotenv and Zod. npm workspaces, concurrently and Vitest support development. OpenAI Codex assisted with implementation, testing and documentation. See [API sources and credits](API_VALIDATION.md#sources-and-attribution) for data providers.
+
+## Phase 3 local storage
+
+The location endpoint uses the provider cache. The journey engine accepts the same cached providers through its options. Trip endpoints will use a separate snapshot repository. No AWS account is needed for local storage.
+
+### Asynchronous contracts
+
+- `createMemoryCache({ maxEntries, clock })` exposes `get(key)`, `set(key, value, ttlSeconds)` and `delete(key)`. Reads return a copy or null. A zero TTL removes an entry.
+- `createMemoryTrips({ maxEntries, ttlSeconds, clock })` exposes `save(report)`, `findById(tripId)` and `delete(tripId)`. Save returns `{ expiresAt }`. A lookup returns `{ report, expiresAt }` or null. Keep the original report generation time. Only pass the validated analysis report, never request headers or raw bodies.
+- Both use integer UTC seconds for the injected clock and ISO UTC timestamps in responses. Store JSON-compatible data. Copies isolate mutations. Expiration is checked on read. Storage pressure removes expired items first, then the least recently used item. Reading never renews expiry.
+- These Maps are per-process, disappear on restart and are intended for local MVP use. Capacity pressure can remove snapshots early. A future DynamoDB adapter must check expiry before returning records even if physical cleanup is delayed.
+
+### Settings
+
+Defaults work without editing the local environment. Set values in `backend/.env` and restart to override them.
+
+| Setting | Default | Meaning |
+| --- | ---: | --- |
+| TRIP_TTL_SECONDS | 3600 | Maximum snapshot lifetime |
+| TRIP_MAX_ENTRIES | 200 | Snapshot capacity |
+| CACHE_MAX_ENTRIES | 500 | Shared provider entry capacity |
+| GEOCODING_CACHE_TTL_SECONDS | 86400 | Search results |
+| WEATHER_CACHE_TTL_SECONDS | 900 | Whole weather batch |
+| AIR_QUALITY_CACHE_TTL_SECONDS | 900 | Whole regional forecast batch |
+| ROUTE_CACHE_ENABLED | false | Route reuse requires explicit opt-in |
+| ROUTE_CACHE_TTL_SECONDS | 86400 | Applies only when route reuse is enabled |
+
+A zero provider TTL disables storage. Identical simultaneous calls share one pending operation. Cache keys use versioned hashes of provider-specific public parameters, including exact ordered coordinates and the UTC forecast day. The provider service validates the response before storage. Incomplete numeric series bypass storage. Failed requests are removed from the pending registry and never saved.
+
+The locations API uses the `X-Cache` response header. Status values are `hit` for stored data, `miss` for a new stored result, `shared` for an in-flight operation and `bypass` for unstored data. Cached engine sources retain the original fetchedAt, retrievedAt and expiresAt timestamps. Cache outages fall back to direct calls.
+
+### Provider review
+
+For this noncommercial MVP, temporary reuse follows the [Open-Meteo licence](https://open-meteo.com/en//license), [free API terms](https://open-meteo.com/en/terms), [GeoNames credits](https://www.geonames.org/export/) and [CAMS attribution requirements](https://open-meteo.com/en/docs/air-quality-api). See [provider credits](API_VALIDATION.md#sources-and-attribution). Route caching defaults to disabled because reuse permission was unclear in the [HeiGIT terms](https://account.heigit.org/info/tos) and [provider discussion](https://ask.openrouteservice.org/t/persistent-storage-and-commercial-reuse-of-directions-api-route-geometry/8057). Confirm permission before enabling it.

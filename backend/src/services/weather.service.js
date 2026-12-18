@@ -1,7 +1,7 @@
 import { fetchForecast } from "./forecast.js";
 
 const endpoint = "https://api.open-meteo.com/v1/forecast";
-const units = {
+export const weatherUnits = {
   visibility: "m",
   temperature_2m: "°C",
   relative_humidity_2m: "%",
@@ -11,7 +11,7 @@ const units = {
 };
 
 export function getWeatherForecast(locations) {
-  return fetchForecast(endpoint, locations, units, (hourly, i) => ({
+  return fetchForecast(endpoint, locations, weatherUnits, (hourly, i) => ({
     visibilityMeters: hourly.visibility?.[i] ?? null,
     temperatureC: hourly.temperature_2m[i],
     relativeHumidityPercent: hourly.relative_humidity_2m[i],

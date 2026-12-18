@@ -2,8 +2,8 @@ import { z } from "zod";
 import { location } from "../schemas/location.schema.js";
 import { fetchJson } from "../utils/http.js";
 
-const days = 3;
-const hours = days * 24;
+export const forecastDays = 3;
+const hours = forecastDays * 24;
 // Three GMT calendar days start at midnight. Reject milliseconds and gaps.
 const hourlyTimes = z.array(z.int().positive()).length(hours).refine(times => {
   const first = times[0];
@@ -42,7 +42,7 @@ export async function fetchForecast(endpoint, locations, units, normalizeHour) {
     hourly: Object.keys(units).join(","),
     timezone: "GMT",
     timeformat: "unixtime",
-    forecast_days: days,
+    forecast_days: forecastDays,
   });
 
   // Open-Meteo returns an object for one point and an array for a batch.
