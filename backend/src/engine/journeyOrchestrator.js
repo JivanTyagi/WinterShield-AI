@@ -26,7 +26,7 @@ async function loadForecast(kind, fetchBatch, checkpoints, clock, provider) {
   } catch (error) {
     const malformed = error.code === "INVALID_RESPONSE" || error instanceof JourneyError;
     const code = malformed ? "INCOMPLETE_FORECAST" : "FORECAST_UNAVAILABLE";
-    const message = error instanceof ProviderError ? error.message : "No usable forecast batch";
+    const message = error.code === "PROVIDER_TIMEOUT" ? "Forecast request timed out" : "No usable forecast batch";
     return { series: new Map(), source: { provider, retrievedAt: null, code, message } };
   }
 }
@@ -50,7 +50,10 @@ export async function analyzeJourney(input, options = {}) {
   } catch (error) {
     if (error instanceof JourneyError) throw error;
     const code = error.code === "INVALID_RESPONSE" ? "INVALID_ROUTE_GEOMETRY" : "ROUTE_UNAVAILABLE";
-    throw new JourneyError(code, error instanceof ProviderError ? error.message : "Road route unavailable");
+    if (error instanceof ProviderError && error.code === "PROVIDER_TIMEOUT") {
+      throw new JourneyError("PROVIDER_TIMEOUT", "Routing provider timed out");
+    }
+    throw new JourneyError(code, "Road route unavailable");
   }
   const routeProvider = fixture ? "Demo fixture" : "openrouteservice by HeiGIT / OpenStreetMap contributors";
   const { value: route, source: routeSource } = unpack(routeResult, routeProvider, clock);

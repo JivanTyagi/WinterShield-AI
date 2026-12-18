@@ -56,7 +56,17 @@ The frontend uses React, React DOM, Vite, the React Vite plugin, Tailwind CSS an
 
 ## Phase 3 local storage
 
-The location endpoint uses the provider cache. The journey engine accepts the same cached providers through its options. Trip endpoints will use a separate snapshot repository. No AWS account is needed for local storage.
+The location endpoint and journey engine use cached providers. Trip endpoints use a separate snapshot repository. No AWS account is needed for local storage.
+
+### Trip analysis and retrieval
+
+Send JSON to `POST /api/trips/analyze` with `origin` and `destination` from location search, a timezone-qualified ISO `departureTime`, and optional `flexibilityHours` and `travelMode`. Use city labels only. Extra location fields such as addresses are discarded. Country must be India. The API checks coordinate ranges and the supplied country, but does not independently verify that a coordinate is inside the national border.
+
+The engine generates a random UUID and returns the [journey report](JOURNEY_ENGINE.md#json-report-contract) in `data`. Both complete and partial reports return HTTP 200. Inspect `data.dataStatus` and each window's coverage before presenting results. The expiry time is in `meta.expiresAt`.
+
+Use `GET /api/trips/:tripId` for the stored report. It returns the same `data` and expiry with `meta.isSnapshot` true and `meta.refreshed` false. Forecast freshness is relative to the original retrieval times. The server does not refresh data or extend expiry on read. Malformed IDs return 400. Unknown and expired IDs return 404.
+
+Both endpoints set `Cache-Control: no-store`. There is no list endpoint or user authentication. Anyone possessing a trip ID can retrieve its route and forecast snapshot until expiration or eviction. Keep IDs and retrieval URLs private.
 
 ### Asynchronous contracts
 
