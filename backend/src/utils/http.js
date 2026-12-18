@@ -33,7 +33,7 @@ async function requestJson(url, options, timeoutMs) {
   } catch (error) {
     if (error instanceof ProviderError) throw error;
     if (controller.signal.aborted) {
-      throw new ProviderError("Provider request timed out", true);
+      throw new ProviderError("Provider request timed out", true, "PROVIDER_TIMEOUT");
     }
     if (error instanceof SyntaxError) {
       throw new ProviderError("Provider returned invalid JSON");

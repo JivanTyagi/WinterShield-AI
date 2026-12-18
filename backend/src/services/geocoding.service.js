@@ -8,7 +8,7 @@ const place = location.extend({
   admin1: z.string().nullish(),
   country_code: z.literal("IN"),
   country: z.string().min(1),
-  timezone: z.string().min(1),
+  timezone: z.string().min(1).nullish(),
 });
 
 // Open-Meteo omits results when there are no matches.
@@ -31,5 +31,6 @@ export async function searchLocations(name, count = 5) {
   return results.map(({ admin1, country_code, ...place }) => ({
     ...place,
     state: admin1 ?? null,
+    timezone: place.timezone ?? null,
   }));
 }
