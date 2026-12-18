@@ -8,6 +8,10 @@ import { storageConfig, nowSeconds } from "./config/storage.js";
 import { createCachedProviders } from "./services/cachedProviders.js";
 import { requestId } from "./middleware/requestId.js";
 import { errorHandler, notFound } from "./middleware/errorHandler.js";
+import { httpConfig } from "./config/http.js";
+import { security } from "./middleware/security.js";
+import { rateLimiter } from "./middleware/rateLimiter.js";
+import { requestLog } from "./middleware/requestLog.js";
 
 export function createApp(options = {}) {
   const { config = storageConfig(), clock = nowSeconds } = options;
@@ -17,13 +21,20 @@ export function createApp(options = {}) {
   });
   const tripService = createTripService({ trips, providers, clock });
   const app = express();
+  const http = options.http ?? httpConfig();
+  app.locals.timeoutMs = http.timeoutMs;
   app.disable("x-powered-by");
   app.use(requestId);
+  const logger = options.logger ?? (record => console.log(JSON.stringify(record)));
+  if (options.logger || app.get("env") !== "test") app.use(requestLog(logger));
   app.use("/api/trips", (req, res, next) => {
     res.set("Cache-Control", "no-store");
     next();
   });
-  app.use(express.json());
+  app.use(security(http.origins));
+  app.get("/api/locations", rateLimiter(http.locationLimit, http.windowSeconds, clock));
+  app.post("/api/trips/analyze", rateLimiter(http.analysisLimit, http.windowSeconds, clock));
+  app.use(express.json({ limit: http.bodyBytes }));
   app.use("/api", healthRoutes);
   app.use("/api", createLocationRoutes(providers.geocode));
   app.use("/api/trips", createTripRoutes(tripService));

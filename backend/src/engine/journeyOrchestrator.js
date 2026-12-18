@@ -59,11 +59,13 @@ export async function analyzeJourney(input, options = {}) {
   const { value: route, source: routeSource } = unpack(routeResult, routeProvider, clock);
   const sampled = sampleRoute(route, limits);
   const { checkpoints, etaEstimationMethod } = calculateOffsets(route, sampled);
+  options.signal?.throwIfAborted();
   const [meteo, air] = await Promise.all([
     loadForecast("weather", weather, checkpoints, clock, fixture ? "Demo fixture" : "Open-Meteo"),
     loadForecast("air", airQuality, checkpoints, clock, fixture ? "Demo fixture" : "Open-Meteo / CAMS"),
   ]);
 
+  options.signal?.throwIfAborted();
   const comparison = optimizeDepartures({
     now, requestedDeparture, flexibilityHours, checkpoints,
     weather: meteo.series, airQuality: air.series,

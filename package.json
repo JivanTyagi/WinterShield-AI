@@ -11,7 +11,8 @@
     "build": "npm run build -w frontend",
     "validate:apis": "node backend/scripts/validate-apis.js",
     "demo:engine": "node backend/scripts/demo-engine.js",
-    "validate:engine": "node backend/scripts/validate-engine.js"
+    "validate:engine": "node backend/scripts/validate-engine.js",
+    "validate:backend": "node backend/scripts/validate-backend.js"
   },
   "devDependencies": {
     "concurrently": "^10.1.0",

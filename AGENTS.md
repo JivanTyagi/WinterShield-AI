@@ -5,8 +5,12 @@
 - Keep React and Vite in frontend/. Keep Express in backend/ and separate app creation from local server startup.
 - Put automated tests in tests/. Run npm test and npm run build from the root. Mock external providers and keep the Vitest fetch guard enabled.
 - Run npm run validate:apis only when a live check is needed. Reuse verified results for unchanged providers and label them with the original date.
+- For Phase 3 use npm run validate:backend against a running server only when an end-to-end provider check is needed. Avoid repeating the other live checks or Postman run for the same change.
+- Keep route parameters, query values, trip IDs, bodies and coordinates out of logs. Use route patterns and request IDs. Treat saved trip URLs as private.
+- Preserve the original forecast retrieval time on cache hits and never refresh a snapshot during retrieval. Keep routing reuse disabled unless permission is confirmed.
 - Keep secrets on the backend. Never log credentials or authorization headers. Use the standard AWS credential provider chain.
 - Use real provider data. Preserve missing values and distinguish forecasts from observations. Never guarantee road safety.
 - Keep calculations deterministic. The future AI assistant may explain computed results and use authorized tools. Core features must work without AI.
 - Document sources, libraries and AI development tools. Report only verified results.
 - See [Architecture](docs/ARCHITECTURE.md) for workspace commands and [API validation](docs/API_VALIDATION.md) for provider checks, limits and credits.
+- See [Backend API](docs/BACKEND_API.md) for the REST contract, configuration, repository limitations and Postman workflow.

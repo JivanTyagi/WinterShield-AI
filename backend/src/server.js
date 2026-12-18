@@ -3,7 +3,10 @@ import app from "./app.js";
 
 const port = process.env.PORT || 5000;
 
-app.listen(port, "127.0.0.1", (error) => {
+const server = app.listen(port, "127.0.0.1", (error) => {
   if (error) throw error;
   console.log(`Backend running at http://127.0.0.1:${port}`);
 });
+
+server.headersTimeout = 10000;
+server.requestTimeout = 15000;

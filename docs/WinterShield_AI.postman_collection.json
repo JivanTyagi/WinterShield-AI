@@ -1,0 +1,280 @@
+{
+  "info": {
+    "name": "WinterShield AI | Phase 3",
+    "description": "Start npm run dev and run the collection in order. The first complete run uses live providers. Keep trip IDs private. No API credentials are needed in Postman.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:5000",
+      "type": "string"
+    },
+    {
+      "key": "origin",
+      "value": "{\"name\":\"Panipat\",\"state\":\"Haryana\",\"country\":\"India\",\"latitude\":29.38747,\"longitude\":76.96825}",
+      "type": "string"
+    },
+    {
+      "key": "destination",
+      "value": "{\"name\":\"Chandigarh\",\"state\":\"Chandigarh\",\"country\":\"India\",\"latitude\":30.73629,\"longitude\":76.7884}",
+      "type": "string"
+    },
+    {
+      "key": "departureTime",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "tripId",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Health",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/health"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Request ID\", () => pm.expect(pm.response.headers.get(\"X-Request-Id\")).to.be.ok);",
+              "const result = pm.response.json();",
+              "pm.test(\"WinterShield backend\", () => {",
+              "  pm.expect(result.application).to.eql(\"WinterShield AI\");",
+              "  pm.expect(result.status).to.eql(\"ok\");",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Search Panipat",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/locations?q=Panipat"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Request ID\", () => pm.expect(pm.response.headers.get(\"X-Request-Id\")).to.be.ok);",
+              "const result = pm.response.json();",
+              "pm.test(\"Verified Indian city\", () => {",
+              "  pm.expect(result.success).to.eql(true);",
+              "  pm.expect(result.data).to.be.an(\"array\");",
+              "  const city = result.data.find(p => p.name === \"Panipat\" && p.state === \"Haryana\" && p.country === \"India\");",
+              "  pm.expect(city.latitude).to.be.a(\"number\");",
+              "  pm.expect(city.longitude).to.be.a(\"number\");",
+              "  pm.collectionVariables.set(\"origin\", JSON.stringify(city));",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Search Chandigarh",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/locations?q=Chandigarh"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Request ID\", () => pm.expect(pm.response.headers.get(\"X-Request-Id\")).to.be.ok);",
+              "const result = pm.response.json();",
+              "pm.test(\"Verified Indian city\", () => {",
+              "  pm.expect(result.success).to.eql(true);",
+              "  pm.expect(result.data).to.be.an(\"array\");",
+              "  const city = result.data.find(p => p.name === \"Chandigarh\" && p.state === \"Chandigarh\" && p.country === \"India\");",
+              "  pm.expect(city.latitude).to.be.a(\"number\");",
+              "  pm.expect(city.longitude).to.be.a(\"number\");",
+              "  pm.collectionVariables.set(\"destination\", JSON.stringify(city));",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Analyse journey",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/trips/analyze",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"origin\": {{origin}},\n  \"destination\": {{destination}},\n  \"departureTime\": \"{{departureTime}}\",\n  \"flexibilityHours\": 2,\n  \"travelMode\": \"car\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const hour = 3600000;",
+              "pm.collectionVariables.set(\"departureTime\", new Date((Math.floor(Date.now() / hour) + 3) * hour).toISOString());",
+              "pm.collectionVariables.set(\"tripId\", \"\");"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Request ID\", () => pm.expect(pm.response.headers.get(\"X-Request-Id\")).to.be.ok);",
+              "const result = pm.response.json();",
+              "pm.test(\"Report and expiry\", () => {",
+              "  pm.expect(result.success).to.eql(true);",
+              "  const report = result.data;",
+              "  pm.expect(report.tripId).to.match(/^[a-f0-9-]{36}$/);",
+              "  pm.expect(report.route.geometry.type).to.eql(\"LineString\");",
+              "  pm.expect(report.checkpoints.length).to.be.within(2, 12);",
+              "  pm.expect(result.meta.isSnapshot).to.eql(false);",
+              "  pm.expect(Date.parse(result.meta.expiresAt)).to.be.above(Date.parse(report.generatedAt));",
+              "  pm.expect(pm.response.headers.get(\"Cache-Control\")).to.eql(\"no-store\");",
+              "  pm.collectionVariables.set(\"tripId\", report.tripId);",
+              "  pm.variables.set(\"originalReport\", JSON.stringify(report));",
+              "});",
+              "pm.test(\"Coverage and ranking agree\", () => {",
+              "  const report = result.data;",
+              "  pm.expect(report.dataStatus.visibility).to.eql(report.selectedWindow.completenessStatus);",
+              "  pm.expect(report.departureAlternatives.length).to.eql(5);",
+              "  for (const window of report.departureAlternatives) {",
+              "    const known = window.checkpointForecasts.filter(p => Number.isFinite(p.visibilityMeters)).length;",
+              "    pm.expect(window.coveragePercent).to.be.closeTo(100 * known / report.checkpoints.length, 0.001);",
+              "    pm.expect(window.eligibleForRanking).to.eql(known === report.checkpoints.length);",
+              "  }",
+              "  pm.expect(report.rankedAlternatives.every(w => w.eligibleForRanking)).to.eql(true);",
+              "  pm.expect(report.preferredWindow).to.eql(report.rankedAlternatives[0] || null);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Retrieve saved journey",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/trips/{{tripId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Request ID\", () => pm.expect(pm.response.headers.get(\"X-Request-Id\")).to.be.ok);",
+              "const result = pm.response.json();",
+              "pm.test(\"Same saved report without refresh\", () => {",
+              "  pm.expect(result.success).to.eql(true);",
+              "  pm.expect(result.data.tripId).to.eql(pm.collectionVariables.get(\"tripId\"));",
+              "  pm.expect(result.meta.isSnapshot).to.eql(true);",
+              "  pm.expect(result.meta.refreshed).to.eql(false);",
+              "  pm.expect(pm.response.headers.get(\"Cache-Control\")).to.eql(\"no-store\");",
+              "  const original = pm.variables.get(\"originalReport\");",
+              "  if (original) pm.expect(result.data).to.eql(JSON.parse(original));",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Reject invalid journey",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/trips/analyze",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"departureTime\":\"invalid\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+              "pm.test(\"Request ID\", () => pm.expect(pm.response.headers.get(\"X-Request-Id\")).to.be.ok);",
+              "const result = pm.response.json();",
+              "pm.test(\"Expected structured error\", () => {",
+              "  pm.expect(result.success).to.eql(false);",
+              "  pm.expect(result.error.code).to.eql(\"INVALID_JOURNEY_INPUT\");",
+              "  pm.expect(result.error.requestId).to.eql(pm.response.headers.get(\"X-Request-Id\"));",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Unknown trip",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/trips/123e4567-e89b-42d3-a456-426614174000"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));",
+              "pm.test(\"Request ID\", () => pm.expect(pm.response.headers.get(\"X-Request-Id\")).to.be.ok);",
+              "const result = pm.response.json();",
+              "pm.test(\"Expected structured error\", () => {",
+              "  pm.expect(result.success).to.eql(false);",
+              "  pm.expect(result.error.code).to.eql(\"TRIP_NOT_FOUND\");",
+              "  pm.expect(result.error.requestId).to.eql(pm.response.headers.get(\"X-Request-Id\"));",
+              "});"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,8 +1,11 @@
+import { withinDeadline } from "../middleware/deadline.js";
+
 const resultLimit = 5;
 
 export function getLocations(geocode) {
   return async (req, res) => {
-    const { value: matches, metadata } = await geocode(res.locals.query.q, resultLimit);
+    const { value: matches, metadata } = await withinDeadline(req,
+      () => geocode(res.locals.query.q, resultLimit));
     res.locals.provider = metadata.provider;
     res.locals.cacheStatus = metadata.cacheStatus;
     res.set("X-Cache", metadata.cacheStatus);

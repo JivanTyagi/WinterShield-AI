@@ -3,12 +3,13 @@ import { ApiError } from "../middleware/errorHandler.js";
 
 export function createTripService({ trips, providers, clock }) {
   return {
-    async analyze({ departureTime, ...journey }) {
+    async analyze({ departureTime, ...journey }, signal) {
       // The engine generates the UUID, checks the departure range and converts to UTC.
       const report = await analyzeJourney(
         { ...journey, requestedDeparture: departureTime },
-        { ...providers, clock }
+        { ...providers, clock, signal }
       );
+      signal?.throwIfAborted();
       const { expiresAt } = await trips.save(report);
       return { report, expiresAt };
     },

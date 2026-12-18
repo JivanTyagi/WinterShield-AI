@@ -33,7 +33,8 @@ The Vite proxy runs during development. The static build does not include Expres
 | `routes/`, `controllers/`, `middleware/`, `schemas/` under `backend/src/` | Map requests to handlers, validate inputs and return consistent errors. |
 | `backend/src/services/` | Normalize city matches, driving geometry and hourly forecasts. The shared forecast helper checks units and UTC alignment. |
 | `backend/src/utils/http.js` | Uses native Node.js fetch, timeouts, bounded retries and Zod response checks. |
-| `backend/scripts/validate-apis.js` | Calls services directly and prints a validation report. The services are not exposed as public HTTP routes. |
+| `backend/scripts/validate-apis.js` | Calls providers through service modules independently of Express. |
+| `backend/scripts/validate-backend.js` | Checks the running [REST API](BACKEND_API.md) with a live journey and snapshot retrieval. |
 
 ## Phase 2 journey engine
 
