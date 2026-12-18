@@ -1,7 +1,7 @@
 const temporaryStatuses = [408, 500, 502, 503, 504];
 const networkCodes = ["ECONNRESET", "EAI_AGAIN", "ETIMEDOUT", "UND_ERR_SOCKET", "UND_ERR_CONNECT_TIMEOUT"];
 
-class ProviderError extends Error {
+export class ProviderError extends Error {
   constructor(message, retryable = false) {
     super(message);
     this.retryable = retryable;

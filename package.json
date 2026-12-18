@@ -8,7 +8,8 @@
   "scripts": {
     "dev": "concurrently --kill-others --names web,api \"npm run dev -w frontend\" \"npm run dev -w backend\"",
     "test": "vitest run",
-    "build": "npm run build -w frontend"
+    "build": "npm run build -w frontend",
+    "validate:apis": "node backend/scripts/validate-apis.js"
   },
   "devDependencies": {
     "concurrently": "^10.1.0",
