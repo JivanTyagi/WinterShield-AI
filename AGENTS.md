@@ -14,3 +14,6 @@
 - Document sources, libraries and AI development tools. Report only verified results.
 - See [Architecture](docs/ARCHITECTURE.md) for workspace commands and [API validation](docs/API_VALIDATION.md) for provider checks, limits and credits.
 - See [Backend API](docs/BACKEND_API.md) for the REST contract, configuration, repository limitations and Postman workflow.
+- Keep browser REST calls in frontend/src/services/api.js. Only public configuration belongs in VITE_ variables. Treat user input as IST and send UTC timestamps.
+- Use the server's geometry, departure rankings and checkpoint data. Switching windows must update every view from the same report without another analysis. Preserve chart gaps and visible map credits.
+- See [Frontend](docs/FRONTEND.md) for keyboard, browser and offline test checks. Use mocked data for regression tests and label fixture screenshots clearly.

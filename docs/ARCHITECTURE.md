@@ -1,12 +1,12 @@
 # WinterShield AI architecture
 
-Phase 1 provides a local connection check and a separate command for testing real travel data. Opening the frontend does not request weather or spend routing quota.
+The React planner uses the local Express API for location search, journey analysis and saved reports. Opening the frontend does not request weather or spend routing quota.
 
 ## Local setup
 
 Use Node.js 22.16 and npm 10, the versions used for development. From the repository root, run `npm ci` on a fresh clone. Both workspaces use the root lockfile.
 
-For live routing, copy `backend/.env.example` to `backend/.env` only if the local file does not already exist. Set `ORS_API_KEY` there. Leave AWS and AI settings blank for Phase 1. No keys are needed to start the servers or run tests.
+For live routing, copy `backend/.env.example` to `backend/.env` only if the local file does not already exist. Set `ORS_API_KEY` there. Leave AWS and AI settings blank during local development. No keys are needed to start the servers or run tests.
 
 | Root command | What it does | Provider quota |
 | --- | --- | --- |
@@ -17,10 +17,10 @@ For live routing, copy `backend/.env.example` to `backend/.env` only if the loca
 
 ## Browser connection check
 
-1. Open http://localhost:5173. React requests `/api/health` on load and when you press the retry button.
+1. Open http://localhost:5173. React requests `/api/health` on load.
 2. Vite forwards `/api` requests to http://127.0.0.1:5000. Keep the backend port and proxy target in sync.
 3. Express validates the empty query with Zod. A successful response contains `status` set to `ok`, the application name and a UTC timestamp. Unexpected query parameters return HTTP 400. Unknown routes return HTTP 404.
-4. The green Connected indicator confirms that the backend responded. It says nothing about provider availability or travel conditions.
+4. The Online indicator confirms that the backend responded. It says nothing about provider availability or travel conditions.
 
 The Vite proxy runs during development. The static build does not include Express or a production proxy.
 
@@ -38,16 +38,20 @@ The Vite proxy runs during development. The static build does not include Expres
 
 ## Phase 2 journey engine
 
-The [Journey Intelligence Engine](JOURNEY_ENGINE.md) is a backend module. It samples road geometry, estimates checkpoint arrival times and compares visibility across departure windows using two shared forecast batches. The browser still calls only the health endpoint.
+The [Journey Intelligence Engine](JOURNEY_ENGINE.md) is a backend module. It samples road geometry, estimates checkpoint arrival times and compares visibility across departure windows using two shared forecast batches.
 
 | Root command | Purpose | Provider quota |
 | --- | --- | --- |
 | `npm run demo:engine` | Reproducible synthetic journey | None |
 | `npm run validate:engine` | Full Panipat to Chandigarh engine check | Live calls |
 
+## Phase 4 frontend
+
+The [frontend guide](FRONTEND.md) describes how a single journey response drives the React Leaflet map, Recharts profiles and checkpoint table. React holds the selected departure and checkpoint locally. The browser fetches OpenStreetMap tiles directly.
+
 ## Later phases
 
-Leaflet, React Leaflet and Recharts are planned for the interface. The core must work when AI is unavailable. LangGraph.js will limit tool calls, with Bedrock and a Gemini fallback explaining computed results.
+The core must work when AI is unavailable. LangGraph.js will limit tool calls, with Bedrock and a Gemini fallback explaining computed results.
 
 The planned AWS stack includes Amplify, API Gateway, Lambda, DynamoDB, CloudWatch and SAM. No AWS resources were deployed in Phase 1. Future AWS clients should use the standard credential provider chain.
 

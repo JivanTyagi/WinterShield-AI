@@ -15,7 +15,10 @@
     "validate:backend": "node backend/scripts/validate-backend.js"
   },
   "devDependencies": {
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/react": "^16.3.3",
     "concurrently": "^10.1.0",
+    "jsdom": "^26.1.0",
     "vitest": "^5.1.2"
   }
 }

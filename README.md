@@ -2,7 +2,13 @@
 
 A winter road travel project for India built for WeMakeDevs x AWS Winter Hacks 2026. The backend samples a driving route, estimates arrivals and compares forecast visibility across departure windows. Regional US AQI is displayed separately. Forecasts cannot guarantee road safety.
 
-Phase 3 includes a local REST API and a React connection check. The travel dashboard, AI assistant, persistent database and AWS deployment are future work.
+Phase 4 adds a React planner and interactive report to the local REST API. Select two location suggestions, choose a departure in IST and click **Analyze Journey**. Switch windows in the report to compare the same road route without requesting fresh forecasts. The AI assistant, persistent database and AWS deployment remain future work.
+
+![WinterShield AI journey planner](docs/screenshots/planner.png)
+
+[Desktop report](docs/screenshots/report.png) · [Mobile report](docs/screenshots/mobile.png) · [Frontend guide](docs/FRONTEND.md)
+
+These screenshots show a sample run on 18 December 2026. Forecasts change over time.
 
 ## Start locally
 
