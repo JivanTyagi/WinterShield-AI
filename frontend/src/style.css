@@ -1,1 +1,24 @@
 @import "tailwindcss";
+
+main {
+  background: linear-gradient(#d7eef9, #f5fbff 50%, #fff2dc 73%);
+}
+
+.dot {
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 50%;
+  background: #d97706;
+}
+
+.dot[data-status="Connected"] {
+  background: #059669;
+}
+
+.dot[data-status="Checking…"] {
+  background: #64748b;
+}
+
+.dot[data-status="Unavailable"] {
+  background: #dc2626;
+}
