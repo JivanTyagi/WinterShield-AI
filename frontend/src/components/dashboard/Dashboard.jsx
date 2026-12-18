@@ -1,3 +1,4 @@
+import JourneyAssistant from "../ai/JourneyAssistant";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, Clock3, Eye, MapPinned, Route, Timer } from "lucide-react";
 import { km, duration, stamp, number, visibility } from "../../utils/format";
@@ -50,6 +51,7 @@ export default function Dashboard({ data, snapshot, edit }) {
       <Comparison report={data} departure={departure} choose={setDeparture}/>
     </div>
     <Suspense fallback={<p role="status">Loading forecast charts…</p>}><Charts {...props}/></Suspense>
+    <JourneyAssistant key={data.tripId + departure} tripId={data.tripId} departure={departure}/>
     <Timeline {...props}/>
     <Sources report={data} active={active}/>
   </div>;

@@ -10,10 +10,14 @@
 - Preserve the original forecast retrieval time on cache hits and never refresh a snapshot during retrieval. Keep routing reuse disabled unless permission is confirmed.
 - Keep secrets on the backend. Never log credentials or authorization headers. Use the standard AWS credential provider chain.
 - Use real provider data. Preserve missing values and distinguish forecasts from observations. Never guarantee road safety.
-- Keep calculations deterministic. The future AI assistant may explain computed results and use authorized tools. Core features must work without AI.
+- Keep calculations deterministic. The AI assistant may explain computed results and use authorized tools. Core features must work without AI.
 - Document sources, libraries and AI development tools. Report only verified results.
 - See [Architecture](docs/ARCHITECTURE.md) for workspace commands and [API validation](docs/API_VALIDATION.md) for provider checks, limits and credits.
 - See [Backend API](docs/BACKEND_API.md) for the REST contract, configuration, repository limitations and Postman workflow.
 - Keep browser REST calls in frontend/src/services/api.js. Only public configuration belongs in VITE_ variables. Treat user input as IST and send UTC timestamps.
 - Use the server's geometry, departure rankings and checkpoint data. Switching windows must update every view from the same report without another analysis. Preserve chart gaps and visible map credits.
 - See [Frontend](docs/FRONTEND.md) for keyboard, browser and offline test checks. Use mocked data for regression tests and label fixture screenshots clearly.
+
+- Follow [Agentic AI](docs/AGENTIC_AI.md). Bind tools to one retrieved snapshot and use its active window. Validate tool inputs and evidence. Share deadlines and budgets across providers.
+- Keep local Bedrock bearer tokens in the backend only. Use standard on-demand inference, no provisioned resources. Keep Gemini opt-in. Never trace prompts, provider responses or chat.
+- Mock AI SDK calls during tests. Run npm run validate:ai only for a needed live check. Preserve the report summary when inference fails.

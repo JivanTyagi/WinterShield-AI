@@ -12,7 +12,8 @@
     "validate:apis": "node backend/scripts/validate-apis.js",
     "demo:engine": "node backend/scripts/demo-engine.js",
     "validate:engine": "node backend/scripts/validate-engine.js",
-    "validate:backend": "node backend/scripts/validate-backend.js"
+    "validate:backend": "node backend/scripts/validate-backend.js",
+    "validate:ai": "node backend/scripts/validate-ai.js"
   },
   "devDependencies": {
     "@testing-library/dom": "^10.4.2",

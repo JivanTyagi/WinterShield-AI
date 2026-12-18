@@ -1,7 +1,7 @@
 {
   "info": {
-    "name": "WinterShield AI | Phase 3",
-    "description": "Start npm run dev and run the collection in order. The first complete run uses live providers. Keep trip IDs private. No API credentials are needed in Postman.",
+    "name": "WinterShield AI | Phase 5",
+    "description": "Start npm run dev and run the collection in order. The first complete run uses live providers. Keep trip IDs private. No API credentials are needed in Postman. The final two requests can incur AI charges. Skip the optional folder for core validation.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -273,6 +273,79 @@
               "});"
             ]
           }
+        }
+      ]
+    },
+    {
+      "name": "Optional AI requests (may incur charges)",
+      "item": [
+        {
+          "name": "Journey insight",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/trips/{{tripId}}/insight",
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Labelled journey response\", () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  const data = pm.response.json().data;",
+                  "  pm.expect(data.provider).to.be.oneOf([\"bedrock\", \"gemini\", \"deterministic-fallback\"]);",
+                  "  pm.expect(data.evidence).to.be.an(\"array\").that.is.not.empty;",
+                  "  pm.expect(data.summary).to.be.a(\"string\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Journey chat",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/trips/{{tripId}}/chat",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"message\": \"Which checkpoint has the lowest visibility?\", \"history\": []}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Labelled journey response\", () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  const data = pm.response.json().data;",
+                  "  pm.expect(data.provider).to.be.oneOf([\"bedrock\", \"gemini\", \"deterministic-fallback\"]);",
+                  "  pm.expect(data.evidence).to.be.an(\"array\").that.is.not.empty;",
+                  "  pm.expect(data.answer).to.be.a(\"string\");",
+                  "});"
+                ]
+              }
+            }
+          ]
         }
       ]
     }

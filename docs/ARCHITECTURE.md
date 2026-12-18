@@ -49,9 +49,11 @@ The [Journey Intelligence Engine](JOURNEY_ENGINE.md) is a backend module. It sam
 
 The [frontend guide](FRONTEND.md) describes how a single journey response drives the React Leaflet map, Recharts profiles and checkpoint table. React holds the selected departure and checkpoint locally. The browser fetches OpenStreetMap tiles directly.
 
-## Later phases
+## Phase 5 optional assistant
 
-The core must work when AI is unavailable. LangGraph.js will limit tool calls, with Bedrock and a Gemini fallback explaining computed results.
+[Agentic AI](AGENTIC_AI.md) uses LangGraph.js to bound read-only tools over one saved report. Bedrock Converse runs on demand. Gemini requires explicit opt-in. Both AI endpoints can return a labelled deterministic report summary.
+
+## Later phases
 
 The planned AWS stack includes Amplify, API Gateway, Lambda, DynamoDB, CloudWatch and SAM. No AWS resources were deployed in Phase 1. Future AWS clients should use the standard credential provider chain.
 

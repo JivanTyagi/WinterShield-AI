@@ -2,7 +2,7 @@
 
 A winter road travel project for India built for WeMakeDevs x AWS Winter Hacks 2026. The backend samples a driving route, estimates arrivals and compares forecast visibility across departure windows. Regional US AQI is displayed separately. Forecasts cannot guarantee road safety.
 
-Phase 4 adds a React planner and interactive report to the local REST API. Select two location suggestions, choose a departure in IST and click **Analyze Journey**. Switch windows in the report to compare the same road route without requesting fresh forecasts. The AI assistant, persistent database and AWS deployment remain future work.
+Phase 4 adds a React planner and interactive report to the local REST API. Select two location suggestions, choose a departure in IST and click **Analyze Journey**. Switch windows in the report to compare the same road route without requesting fresh forecasts. Phase 5 adds an optional [AI briefing and assistant](docs/AGENTIC_AI.md). Open a report and select **Generate briefing** or **Ask about this journey**. Only explicit actions request inference. When AI is unavailable, the report remains usable and the assistant labels its deterministic summary. Persistent storage and AWS deployment remain future work.
 
 ![WinterShield AI journey planner](docs/screenshots/planner.png)
 
@@ -33,9 +33,10 @@ For live road analysis, get a Standard key from [HeiGIT](https://api.heigit.org/
 | `npm run demo:engine` | Offline fixture demonstration |
 | `npm run validate:backend` | Live REST smoke check against a running backend |
 | `npm run validate:engine` | Live engine check without HTTP endpoints |
+| `npm run validate:ai` | Bounded live AI check with a synthetic journey |
 | `npm run validate:apis` | Live provider checks without the engine |
 
-The last three commands consume provider quota. Choose the check that covers the change. The [Postman collection](docs/WinterShield_AI.postman_collection.json) is another way to exercise the running backend.
+The last four commands consume provider quota. Choose the check that covers the change. The [Postman collection](docs/WinterShield_AI.postman_collection.json) is another way to exercise the running backend.
 
 ## Documentation and credits
 

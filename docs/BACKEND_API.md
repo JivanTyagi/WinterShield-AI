@@ -160,9 +160,22 @@ JSON logs on standard output include UTC timestamp, level, request ID, method, r
 
 1. Start both servers with `npm run dev`. Configure the routing key in the backend only.
 2. Import [WinterShield_AI.postman_collection.json](WinterShield_AI.postman_collection.json) in Postman. Set baseUrl to the backend origin without /api.
-3. Run the seven requests in order. Searches capture origin and destination. Analysis sets departureTime dynamically and saves tripId. The same collection run compares the retrieved report with the original in a temporary variable. The final two requests expect 400 and 404.
+3. Run the first seven requests in order. Searches capture origin and destination. Analysis sets departureTime dynamically and saves tripId. The same collection run compares the retrieved report with the original in a temporary variable. The final two requests expect 400 and 404.
 4. Keep the collection private after a live run. Clear tripId before exporting or sharing. See [Postman variable scopes](https://learning.postman.com/docs/tests-and-scripts/write-scripts/postman-sandbox-reference/pm-variables/).
 
 Alternatively, run `npm run validate:backend` from a second terminal. The command checks health, both cities, a future trip, snapshot equality and invalid input. Failed prerequisites skip dependent checks. A failure, skip or incomplete live report gives a nonzero exit code. Use `npm test` for regular development to conserve API quota.
 
 On 18 December 2026 the live backend check passed six steps. Panipat to Chandigarh returned 161.0 km, eight checkpoints and five complete forecast visibility windows. The retrieved report matched the saved analysis. This is a historical forecast validation. Newman separately ran seven collection requests and 22 assertions against fixtures.
+
+## Optional AI requests
+
+These endpoints require the private UUID returned by analysis. Both use JSON, no-store responses and the existing error envelope. The optional Postman folder makes potentially billable calls. Run it only with a current saved trip.
+
+| Endpoint | Example JSON body |
+| --- | --- |
+| POST /api/trips/:tripId/insight | `{}` |
+| POST /api/trips/:tripId/chat | `{"message":"Which checkpoint has the lowest visibility?","history":[]}` |
+
+Either body accepts `activeDepartureTimestamp` copied exactly from an existing alternative in UTC. Omit it to use the requested window. History entries contain only `role` (user or assistant) and `content` (up to 1,500 characters). Default limits are eight entries and 1,000 characters for a new message. Unknown fields, other roles and unanalysed active departures return 400. Invalid UUIDs return 400. Missing or expired snapshots return 404.
+
+On HTTP 200, `success` is true. `data` includes tripId, activeDepartureTimestamp, generatedAt, provider, model, evidence, limitations and toolsUsed. Briefings include summary. Chat includes answer and suggestedQuestions. Inspect provider to distinguish bedrock, gemini and deterministic-fallback. A deterministic response has a null model. Both routes share four requests per address per rate window by default. HTTP 429 includes Retry-After. See [AI setup and limitations](AGENTIC_AI.md).

@@ -1,3 +1,4 @@
+import { createAiRoutes } from "./routes/ai.routes.js";
 import express from "express";
 import healthRoutes from "./routes/health.routes.js";
 import { createLocationRoutes } from "./routes/location.routes.js";
@@ -34,10 +35,13 @@ export function createApp(options = {}) {
   app.use(security(http.origins));
   app.get("/api/locations", rateLimiter(http.locationLimit, http.windowSeconds, clock));
   app.post("/api/trips/analyze", rateLimiter(http.analysisLimit, http.windowSeconds, clock));
+  app.post(["/api/trips/:tripId/insight", "/api/trips/:tripId/chat"],
+    rateLimiter(Math.min(4, http.analysisLimit), http.windowSeconds, clock));
   app.use(express.json({ limit: http.bodyBytes }));
   app.use("/api", healthRoutes);
   app.use("/api", createLocationRoutes(providers.geocode));
   app.use("/api/trips", createTripRoutes(tripService));
+  app.use("/api/trips", createAiRoutes(tripService, clock, { ...options, http }));
   app.use(notFound);
   app.use(errorHandler);
   return app;

@@ -1,0 +1,18 @@
+.assistant{background:linear-gradient(125deg,#f0f9ff,white 65%);overflow-wrap:anywhere}
+.assistant .between,.assistant form,.prompts{display:flex;gap:12px;flex-wrap:wrap}
+.assistant .primary{margin:0;width:auto;min-height:44px;padding:10px 18px}
+.assistant summary,.prompts button{cursor:pointer;color:#075985;font-weight:600}
+.conversation{border-top:1px solid var(--line);padding-top:16px;margin-top:16px}
+.conversation>summary{display:flex;align-items:center;gap:9px}
+.conversation>summary:after{content:"+";margin-left:auto}
+.conversation[open]>summary:after{content:"−"}
+.prompts,.assistant form,.reply{margin:14px 0}
+.prompts button{background:#fff;border:1px solid #b4d4e8;border-radius:18px;font-size:13px;padding:8px 12px;text-align:left}
+.prompts button:hover{background:#e0f2fe}
+.assistant input{flex:1;min-width:0;background:white;border:1px solid #a0bed4;border-radius:10px;padding:10px}
+.reply{background:white;padding:16px;border-left:3px solid #0284c7;border-radius:8px;line-height:1.6}
+.reply strong,.reply details,.reply ul{font-size:14px;color:#30536f}
+.reply ul{list-style:disc;padding-left:20px;margin:8px 0}
+.question{text-align:right;font-weight:600}
+.assistant [role=alert]{color:#993d10}
+@media(max-width:520px){.assistant form{flex-direction:column}.assistant .primary{width:100%;justify-content:center}}

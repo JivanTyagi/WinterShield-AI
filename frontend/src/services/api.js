@@ -65,3 +65,17 @@ export async function getTrip(body, signal, id) {
       !report.dataSources || !report.dataStatus) throw new Error(invalid);
   return report;
 }
+
+export async function askJourney(tripId, departure, message, history, signal) {
+  const path = "trips/" + encodeURIComponent(tripId) + (message ? "/chat" : "/insight");
+  const data = await request(path, signal, {
+    activeDepartureTimestamp: departure, ...(message && { message, history }),
+  });
+  if (data.tripId !== tripId || data.activeDepartureTimestamp !== departure ||
+      !["bedrock", "gemini", "deterministic-fallback"].includes(data.provider) ||
+      typeof (message ? data.answer : data.summary) !== "string" ||
+      !Array.isArray(data.evidence) || !data.evidence.every(e => typeof e?.label === "string") ||
+      !Array.isArray(data.limitations) || !data.limitations.every(v => typeof v === "string") ||
+      !Array.isArray(data.toolsUsed) || !data.toolsUsed.every(v => typeof v === "string")) throw new Error(invalid);
+  return data;
+}
