@@ -35,9 +35,18 @@ The Vite proxy runs during development. The static build does not include Expres
 | `backend/src/utils/http.js` | Uses native Node.js fetch, timeouts, bounded retries and Zod response checks. |
 | `backend/scripts/validate-apis.js` | Calls services directly and prints a validation report. The services are not exposed as public HTTP routes. |
 
+## Phase 2 journey engine
+
+The [Journey Intelligence Engine](JOURNEY_ENGINE.md) is a backend module. It samples road geometry, estimates checkpoint arrival times and compares visibility across departure windows using two shared forecast batches. The browser still calls only the health endpoint.
+
+| Root command | Purpose | Provider quota |
+| --- | --- | --- |
+| `npm run demo:engine` | Reproducible synthetic journey | None |
+| `npm run validate:engine` | Full Panipat to Chandigarh engine check | Live calls |
+
 ## Later phases
 
-Route checkpoint selection, arrival times, forecast alignment and departure ranking will use deterministic code. Leaflet, React Leaflet and Recharts are planned for the interface. The core must work when AI is unavailable. LangGraph.js will limit tool calls, with Bedrock and a Gemini fallback explaining computed results.
+Leaflet, React Leaflet and Recharts are planned for the interface. The core must work when AI is unavailable. LangGraph.js will limit tool calls, with Bedrock and a Gemini fallback explaining computed results.
 
 The planned AWS stack includes Amplify, API Gateway, Lambda, DynamoDB, CloudWatch and SAM. No AWS resources were deployed in Phase 1. Future AWS clients should use the standard credential provider chain.
 

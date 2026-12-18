@@ -26,6 +26,7 @@ function forecastSchema(units) {
   }
 
   return location.extend({
+    location_id: z.int().nonnegative().optional(),
     utc_offset_seconds: z.literal(0),
     hourly: z.object(hourly),
     hourly_units: z.object(hourlyUnits),
@@ -49,6 +50,13 @@ export async function fetchForecast(endpoint, locations, units, normalizeHour) {
   const response = points.length === 1 ? schema : z.array(schema).length(points.length);
   const data = await fetchJson(url, response);
   const forecasts = Array.isArray(data) ? data : [data];
+  // Open-Meteo may omit ID zero. Older ID-free responses use request order.
+  if (forecasts.some(item => item.location_id !== undefined)) {
+    forecasts.sort((a, b) => (a.location_id ?? 0) - (b.location_id ?? 0));
+    if (forecasts.some((item, i) => (item.location_id ?? 0) !== i)) {
+      throw new Error("Unexpected forecast location IDs");
+    }
+  }
   const firstHour = forecasts[0].hourly.time[0];
   if (forecasts.some(item => item.hourly.time[0] !== firstHour)) {
     throw new Error("Forecast locations have different UTC time ranges");

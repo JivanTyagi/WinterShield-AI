@@ -3,6 +3,15 @@ import { latitude, longitude, location } from "../schemas/location.schema.js";
 import { fetchJson } from "../utils/http.js";
 
 const baseUrl = "https://api.heigit.org/openrouteservice/v2";
+const timing = z.object({
+  duration: z.number().nonnegative(),
+  way_points: z.tuple([z.int().nonnegative(), z.int().nonnegative()]),
+});
+const segments = z.array(z.object({
+  steps: z.array(timing).optional(),
+  duration: z.number().optional(),
+  way_points: timing.shape.way_points.optional(),
+}));
 const route = z.object({
   type: z.literal("Feature"),
   geometry: z.object({
@@ -10,6 +19,7 @@ const route = z.object({
     coordinates: z.array(z.tuple([longitude, latitude])).min(2),
   }),
   properties: z.object({
+    segments: segments.catch([]),
     summary: z.object({
       distance: z.number().positive(),
       duration: z.number().positive(),
@@ -40,8 +50,10 @@ export async function getDrivingRoute(start, end) {
   });
 
   const { geometry, properties } = data.features[0];
+  const steps = properties.segments.flatMap(segment => segment.steps?.length ? segment.steps : [segment]);
   return {
     geometry,
+    ...(steps.length && steps.every(step => step.way_points) ? { steps } : {}),
     distanceMeters: properties.summary.distance,
     durationSeconds: properties.summary.duration,
   };

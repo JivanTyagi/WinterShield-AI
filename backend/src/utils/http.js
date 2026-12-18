@@ -2,9 +2,10 @@ const temporaryStatuses = [408, 500, 502, 503, 504];
 const networkCodes = ["ECONNRESET", "EAI_AGAIN", "ETIMEDOUT", "UND_ERR_SOCKET", "UND_ERR_CONNECT_TIMEOUT"];
 
 export class ProviderError extends Error {
-  constructor(message, retryable = false) {
+  constructor(message, retryable = false, code = "PROVIDER_ERROR") {
     super(message);
     this.retryable = retryable;
+    this.code = code;
   }
 }
 
@@ -60,7 +61,7 @@ export async function fetchJson(url, schema, options = {}) {
 
   const result = schema.safeParse(data);
   if (!result.success) {
-    throw new ProviderError("Provider response did not match the expected schema");
+    throw new ProviderError("Provider response did not match the expected schema", false, "INVALID_RESPONSE");
   }
   return result.data;
 }
