@@ -1,0 +1,17 @@
+{
+  "name": "wintershield-ai",
+  "private": true,
+  "workspaces": [
+    "frontend",
+    "backend"
+  ],
+  "scripts": {
+    "dev": "concurrently --kill-others --names web,api \"npm run dev -w frontend\" \"npm run dev -w backend\"",
+    "test": "vitest run",
+    "build": "npm run build -w frontend"
+  },
+  "devDependencies": {
+    "concurrently": "^10.1.0",
+    "vitest": "^5.1.2"
+  }
+}
