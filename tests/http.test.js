@@ -98,3 +98,19 @@ test("rejects a valid JSON response with an invalid shape", async () => {
   await expect(fetchJson(url, schema)).rejects.toThrow("expected schema");
   expect(mockFetch).toHaveBeenCalledTimes(1);
 });
+
+test("a timeout also covers a stalled response body without replaying POST", async () => {
+  mockFetch.mockImplementation(async (url, { signal }) => ({
+    ok: true,
+    json: () => new Promise((resolve, reject) => {
+      signal.addEventListener("abort", () => reject(signal.reason));
+    }),
+  }));
+
+  const pending = fetchJson(url, schema, { method: "POST", timeoutMs: 50 });
+  const check = expect(pending).rejects.toThrow("timed out");
+  await vi.advanceTimersByTimeAsync(50);
+  await check;
+  expect(mockFetch).toHaveBeenCalledTimes(1);
+  expect(vi.getTimerCount()).toBe(0);
+});

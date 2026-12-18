@@ -149,3 +149,46 @@ test("rejects missing locations and mismatched forecast days in a batch", async 
   await expect(getWeatherForecast([start, end])).rejects.toThrow("schema");
   await expect(getWeatherForecast([start, end])).rejects.toThrow("UTC time ranges");
 });
+
+test("weather keeps each forecast variable in its correct field", async () => {
+  const data = forecast(weatherUnits);
+  data.hourly.visibility[0] = 250;
+  data.hourly.temperature_2m[0] = -2;
+  data.hourly.relative_humidity_2m[0] = 95;
+  data.hourly.weather_code[0] = 45;
+  data.hourly.precipitation[0] = 0;
+  data.hourly.wind_speed_10m[0] = 7;
+  mockFetch.mockResolvedValue(Response.json(data));
+
+  const [result] = await getWeatherForecast([start]);
+  expect(result.hourly[0]).toEqual({
+    timeUtc: "2026-01-01T00:00:00.000Z",
+    visibilityMeters: 250,
+    temperatureC: -2,
+    relativeHumidityPercent: 95,
+    weatherCode: 45,
+    precipitationMm: 0,
+    windSpeedKmh: 7,
+  });
+});
+
+test("a null visibility series preserves all 72 hours with unknown visibility", async () => {
+  const data = forecast(weatherUnits);
+  data.hourly.visibility = null;
+  mockFetch.mockResolvedValue(Response.json(data));
+  const [result] = await getWeatherForecast([start]);
+  expect(result.hourly.map(hour => hour.visibilityMeters)).toEqual(Array(72).fill(null));
+});
+
+test("a negative visibility value is rejected", async () => {
+  const data = forecast(weatherUnits);
+  data.hourly.visibility[0] = -1;
+  mockFetch.mockResolvedValue(Response.json(data));
+  await expect(getWeatherForecast([start])).rejects.toThrow("schema");
+});
+
+test("air quality rejects an incompatible AQI scale", async () => {
+  const data = forecast({ pm2_5: "μg/m³", pm10: "μg/m³", us_aqi: "European AQI" });
+  mockFetch.mockResolvedValue(Response.json(data));
+  await expect(getAirQualityForecast([start])).rejects.toThrow("schema");
+});
