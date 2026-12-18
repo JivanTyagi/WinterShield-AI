@@ -3,14 +3,24 @@ dist/
 coverage/
 *.log
 .DS_Store
+
+# Local environment files
 .env
 .env.*
+*.env
+*.env.*
 !.env.example
+
+# Credentials and private keys
 .aws/
 .aws-sam/
 credentials
 credentials*.csv
 credentials*.json
+*_credentials.csv
+*_accessKeys.csv
+*-credentials.json
+service-account*.json
 *.pem
 *.key
 *.p12
