@@ -25,3 +25,8 @@ service-account*.json
 *.key
 *.p12
 *.pfx
+
+# Local deployment outputs
+.sam-source/
+samconfig.toml
+*.zip

@@ -32,10 +32,10 @@ const responseSchema = z.object({
   features: z.array(route).min(1),
 });
 
-export async function getDrivingRoute(start, end) {
+export async function getDrivingRoute(start, end, apiKey = process.env.ORS_API_KEY) {
   const points = [location.parse(start), location.parse(end)];
   const coordinates = points.map(point => [point.longitude, point.latitude]);
-  const key = process.env.ORS_API_KEY?.trim();
+  const key = apiKey?.trim();
   if (!key) throw new Error("ORS_API_KEY is required for routing");
 
   // Only send the key to the configured official endpoint.

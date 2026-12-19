@@ -10,7 +10,7 @@ export function createAiRoutes(trips, clock, options) {
   const router = Router();
   const config = { ...(options.aiConfig ?? aiConfig()) };
   config.timeout = Math.min(config.timeout, Math.max(1, options.http.timeoutMs - 250));
-  const respond = createAiService(trips, config, clock, options.aiProviders);
+  const respond = createAiService(trips, config, clock, options.aiProviders, options.consume);
   const insight = z.strictObject({ activeDepartureTimestamp: z.iso.datetime().optional() });
   const chat = insight.extend({
     message: z.string().trim().min(1).max(config.question),
@@ -27,6 +27,7 @@ export function createAiRoutes(trips, clock, options) {
         res.once("close", () => disconnect.abort());
         const data = await withinDeadline(req, signal =>
           respond(res.locals.params.tripId, res.locals.body, AbortSignal.any([signal, disconnect.signal])));
+        res.locals.metrics = { toolCallCount: data.toolsUsed.length };
         res.locals.provider = data.provider;
         res.json({ success: true, data });
       });

@@ -1,10 +1,10 @@
 import { bedrock } from "./bedrock.provider.js";
 import { gemini } from "./gemini.provider.js";
 
-export function providersFor(config) {
-  if (config.primary === "gemini") return config.geminiReady ? [gemini(config)] : [];
+export function providersFor(config, google) {
+  if (config.primary === "gemini") return config.geminiReady ? [gemini(config, google)] : [];
   if (config.primary !== "bedrock") return [];
-  return [bedrock(config), ...(config.fallback ? [gemini(config)] : [])];
+  return [bedrock(config), ...(config.fallback ? [gemini(config, google)] : [])];
 }
 
 // Only operational failures allow a new provider attempt. Never pass through SDK messages.

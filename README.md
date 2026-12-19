@@ -2,7 +2,7 @@
 
 A winter road travel project for India built for WeMakeDevs x AWS Winter Hacks 2026. The backend samples a driving route, estimates arrivals and compares forecast visibility across departure windows. Regional US AQI is displayed separately. Forecasts cannot guarantee road safety.
 
-Phase 4 adds a React planner and interactive report to the local REST API. Select two location suggestions, choose a departure in IST and click **Analyze Journey**. Switch windows in the report to compare the same road route without requesting fresh forecasts. Phase 5 adds an optional [AI briefing and assistant](docs/AGENTIC_AI.md). Open a report and select **Generate briefing** or **Ask about this journey**. Only explicit actions request inference. When AI is unavailable, the report remains usable and the assistant labels its deterministic summary. Persistent storage and AWS deployment remain future work.
+Phase 4 adds a React planner and interactive report to the local REST API. Select two location suggestions, choose a departure in IST and click **Analyze Journey**. Switch windows in the report to compare the same road route without requesting fresh forecasts. Phase 5 adds an optional [AI briefing and assistant](docs/AGENTIC_AI.md). Open a report and select **Generate briefing** or **Ask about this journey**. Only explicit actions request inference. When AI is unavailable, the report remains usable and the assistant labels its deterministic summary. Phase 6 prepares DynamoDB storage and a serverless deployment. See the [CloudShell and Amplify guide](docs/AWS_DEPLOYMENT.md) for manual deployment, verification and cleanup. No stack has been deployed as part of preparation.
 
 ![WinterShield AI journey planner](docs/screenshots/planner.png)
 

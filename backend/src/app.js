@@ -1,4 +1,5 @@
 import { createAiRoutes } from "./routes/ai.routes.js";
+import { cloudStorage } from "./repositories/storage.js";
 import express from "express";
 import healthRoutes from "./routes/health.routes.js";
 import { createLocationRoutes } from "./routes/location.routes.js";
@@ -16,11 +17,12 @@ import { requestLog } from "./middleware/requestLog.js";
 
 export function createApp(options = {}) {
   const { config = storageConfig(), clock = nowSeconds } = options;
+  options = { ...cloudStorage(config, clock, options.dynamo), ...options };
   const providers = createCachedProviders({ ...options, config, clock });
   const trips = options.trips ?? createMemoryTrips({
     maxEntries: config.tripLimit, ttlSeconds: config.tripTtl, clock,
   });
-  const tripService = createTripService({ trips, providers, clock });
+  const tripService = createTripService({ trips, providers, clock, consume: options.consume });
   const app = express();
   const http = options.http ?? httpConfig();
   app.locals.timeoutMs = http.timeoutMs;
@@ -32,7 +34,7 @@ export function createApp(options = {}) {
     res.set("Cache-Control", "no-store");
     next();
   });
-  app.use(security(http.origins));
+  app.use(security(http.origins, options.gatewayCors));
   app.get("/api/locations", rateLimiter(http.locationLimit, http.windowSeconds, clock));
   app.post("/api/trips/analyze", rateLimiter(http.analysisLimit, http.windowSeconds, clock));
   app.post(["/api/trips/:tripId/insight", "/api/trips/:tripId/chat"],
@@ -46,6 +48,3 @@ export function createApp(options = {}) {
   app.use(errorHandler);
   return app;
 }
-
-
-export default createApp();

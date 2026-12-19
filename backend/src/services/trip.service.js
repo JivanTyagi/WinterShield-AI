@@ -1,9 +1,11 @@
 import { analyzeJourney } from "../engine/journeyOrchestrator.js";
 import { ApiError } from "../middleware/errorHandler.js";
 
-export function createTripService({ trips, providers, clock }) {
+export function createTripService({ trips, providers, clock, consume }) {
   return {
     async analyze({ departureTime, ...journey }, signal) {
+      await consume?.("analysis");
+      signal?.throwIfAborted();
       // The engine generates the UUID, checks the departure range and converts to UTC.
       const report = await analyzeJourney(
         { ...journey, requestedDeparture: departureTime },

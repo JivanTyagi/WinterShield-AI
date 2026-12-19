@@ -2,7 +2,7 @@ import { ApiError } from "../middleware/errorHandler.js";
 import { createMemoryCache } from "../repositories/memoryCache.repository.js";
 import { runAgent } from "../agents/agentGraph.js";
 
-export function createAiService(trips, config, clock, providers) {
+export function createAiService(trips, config, clock, providers, consume) {
   const cache = createMemoryCache({ clock, maxEntries: 200 });
   return async function respond(tripId, body, signal) {
     const snapshot = await trips.retrieve(tripId);
@@ -15,6 +15,8 @@ export function createAiService(trips, config, clock, providers) {
       const cached = await cache.get(key);
       if (cached) return cached;
     }
+    await consume?.("ai");
+    signal?.throwIfAborted();
     const result = await runAgent({
       snapshot, active, config, providers, signal, question: body.message, history: body.history,
     });

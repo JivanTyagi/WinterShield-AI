@@ -53,9 +53,9 @@ The [frontend guide](FRONTEND.md) describes how a single journey response drives
 
 [Agentic AI](AGENTIC_AI.md) uses LangGraph.js to bound read-only tools over one saved report. The local configuration explicitly selects Gemini as primary. Bedrock Converse remains available by switching AI_PROVIDER back to bedrock. Both AI endpoints can return a labelled deterministic report summary.
 
-## Later phases
+## Phase 6 serverless preparation
 
-The planned AWS stack includes Amplify, API Gateway, Lambda, DynamoDB, CloudWatch and SAM. No AWS resources were deployed in Phase 1. Future AWS clients should use the standard credential provider chain.
+Amplify hosts the static Vite build. HTTP API v2 maps the six REST routes to a Node 22 Lambda handler backed by CodeGenie serverless-express. The same createApp factory serves local HTTP. Lambda loads SecureStrings through its IAM role and reuses the configured Express adapter. Storage defaults to memory locally. DynamoDB mode uses a trip table and a shared cache table with isolated daily quota keys. The [AWS deployment guide](AWS_DEPLOYMENT.md) explains the SAM template, CloudWatch logs, manual deployment and cleanup.
 
 ## Development credits
 
@@ -80,7 +80,7 @@ Both endpoints set `Cache-Control: no-store`. There is no list endpoint or user 
 - `createMemoryCache({ maxEntries, clock })` exposes `get(key)`, `set(key, value, ttlSeconds)` and `delete(key)`. Reads return a copy or null. A zero TTL removes an entry.
 - `createMemoryTrips({ maxEntries, ttlSeconds, clock })` exposes `save(report)`, `findById(tripId)` and `delete(tripId)`. Save returns `{ expiresAt }`. A lookup returns `{ report, expiresAt }` or null. Keep the original report generation time. Only pass the validated analysis report, never request headers or raw bodies.
 - Both use integer UTC seconds for the injected clock and ISO UTC timestamps in responses. Store JSON-compatible data. Copies isolate mutations. Expiration is checked on read. Storage pressure removes expired items first, then the least recently used item. Reading never renews expiry.
-- These Maps are per-process, disappear on restart and are intended for local MVP use. Capacity pressure can remove snapshots early. A future DynamoDB adapter must check expiry before returning records even if physical cleanup is delayed.
+- These Maps are per-process, disappear on restart and are intended for local MVP use. Capacity pressure can remove snapshots early. The DynamoDB repositories check expiry before returning records even when physical cleanup is delayed.
 
 ### Settings
 

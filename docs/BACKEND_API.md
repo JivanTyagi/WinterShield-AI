@@ -116,7 +116,7 @@ Cache keys hash explicit parameters with provider and schema version. They inclu
 
 Routing reuse defaults to disabled pending confirmation of [provider terms](ARCHITECTURE.md#provider-review). A temporary report still contains its route for the trip retrieval feature. See [data credits](API_VALIDATION.md#sources-and-attribution).
 
-In Phase 6, inject DynamoDB implementations of the same contracts. Use separate keys for trip IDs and cache hashes, enforce expiry at read time and use TTL cleanup. Check serialized report size before writes and handle large geometry separately if needed. Keep credentials in the AWS provider chain. No DynamoDB or AWS deployment exists in this phase.
+With STORAGE_PROVIDER=dynamodb, set TRIP_TABLE_NAME and CACHE_TABLE_NAME. DynamoDB keeps compressed snapshots and cache values with numeric TTL. The HTTP contract retains ISO timestamps. Reads reject expired records. See [deployment](AWS_DEPLOYMENT.md) for role configuration, quotas and table creation. Oversized snapshots return 413 SNAPSHOT_TOO_LARGE. DAILY_LIMIT returns 429 and QUOTA_UNAVAILABLE returns 503.
 
 ## Configuration
 
@@ -152,7 +152,7 @@ Use backend/.env locally. The example file contains placeholders only. Restart a
 
 The API sets nosniff, framing restrictions, a restrictive content security policy and no-referrer. Browser origins are matched exactly. Requests without Origin, including command-line clients, can still reach the API. CORS does not provide authentication. Preflight supports GET, POST and Content-Type.
 
-Limits are per process and socket address. Forwarded IP headers are ignored. Users behind the same proxy can share counters. Configure trusted proxies explicitly and move throttling to shared infrastructure before multi-instance deployment. See [Express proxy guidance](https://expressjs.com/en/guide/behind-proxies.html) and [OWASP REST guidance](https://cheatsheetseries.owasp.org/cheatsheets/REST_Security_Cheat_Sheet.html).
+Short-window limits are per process and socket address. In Lambda the adapter sets that address from the API Gateway source IP. Daily limits are shared through DynamoDB with independent DAILY_ANALYSIS_LIMIT and DAILY_AI_LIMIT settings. Forwarded IP headers are ignored. Users behind the same proxy can share counters. Configure trusted proxies explicitly and move throttling to shared infrastructure before multi-instance deployment. See [Express proxy guidance](https://expressjs.com/en/guide/behind-proxies.html) and [OWASP REST guidance](https://cheatsheetseries.owasp.org/cheatsheets/REST_Security_Cheat_Sheet.html).
 
 The local listener configures 10-second header and 15-second incoming-request timeouts. The controller deadline starts after parsing and validation. A timed-out caller receives 504. Shared outbound requests may finish for other callers. Each provider attempt has an eight-second timeout and at most one eligible GET retry. POST routing is never retried automatically.
 

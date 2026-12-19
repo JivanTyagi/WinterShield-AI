@@ -1,0 +1,229 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: WinterShield AI public demo
+Parameters:
+  AllowedOrigin:
+    Type: String
+    Default: https://pending.invalid
+    AllowedPattern: 'https://[a-zA-Z0-9.-]+'
+  GeminiModel:
+    Type: String
+    MinLength: 1
+    AllowedPattern: '[a-zA-Z0-9._-]+'
+  AIProvider:
+    Type: String
+    Default: gemini
+    AllowedValues: [gemini, bedrock]
+  ORSParameterName:
+    Type: String
+    Default: /wintershield-ai/ors-api-key
+    AllowedPattern: '/wintershield-ai/[a-zA-Z0-9_.-]+'
+  GeminiParameterName:
+    Type: String
+    Default: /wintershield-ai/gemini-api-key
+    AllowedPattern: '/wintershield-ai/[a-zA-Z0-9_.-]+'
+  OptionalBedrockModelId:
+    Type: String
+    Default: amazon.nova-lite-v1:0
+    AllowedPattern: '[a-z0-9.:-]+'
+  ReservedConcurrency:
+    Type: Number
+    Default: 0
+    AllowedValues: [0, 1, 2, 3, 4, 5]
+  DailyAnalysisLimit:
+    Type: Number
+    Default: 100
+    MinValue: 1
+  DailyAILimit:
+    Type: Number
+    Default: 200
+    MinValue: 1
+
+Conditions:
+  ReserveCapacity: !Not [!Equals [!Ref ReservedConcurrency, 0]]
+  UseGemini: !Equals [!Ref AIProvider, gemini]
+
+Resources:
+  Trips:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - { AttributeName: tripId, AttributeType: S }
+      KeySchema:
+        - { AttributeName: tripId, KeyType: HASH }
+      TimeToLiveSpecification: { AttributeName: expiresAt, Enabled: true }
+  Cache:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - { AttributeName: cacheKey, AttributeType: S }
+      KeySchema:
+        - { AttributeName: cacheKey, KeyType: HASH }
+      TimeToLiveSpecification: { AttributeName: expiresAt, Enabled: true }
+
+  FunctionLogs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub '/aws/lambda/${AWS::StackName}-backend'
+      RetentionInDays: 7
+  GatewayLogs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      RetentionInDays: 7
+  Api:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      StageName: $default
+      CorsConfiguration:
+        AllowOrigins: [!Ref AllowedOrigin]
+        AllowMethods: [GET, POST, OPTIONS]
+        AllowHeaders: [Content-Type]
+        ExposeHeaders: [X-Request-Id, X-Cache, Retry-After]
+        MaxAge: 300
+      AccessLogSettings:
+        DestinationArn: !GetAtt GatewayLogs.Arn
+        Format: '{"requestId":"$context.requestId","endpoint":"$context.routeKey","status":"$context.status","durationMs":"$context.responseLatency"}'
+      DefaultRouteSettings: { ThrottlingBurstLimit: 10, ThrottlingRateLimit: 5 }
+      RouteSettings:
+        'GET /api/locations': { ThrottlingBurstLimit: 6, ThrottlingRateLimit: 3 }
+        'POST /api/trips/analyze': { ThrottlingBurstLimit: 4, ThrottlingRateLimit: 2 }
+        'POST /api/trips/{tripId}/insight': { ThrottlingBurstLimit: 2, ThrottlingRateLimit: 1 }
+        'POST /api/trips/{tripId}/chat': { ThrottlingBurstLimit: 2, ThrottlingRateLimit: 1 }
+
+  BackendRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: { Service: lambda.amazonaws.com }
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: WinterShieldRuntime
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: [logs:CreateLogStream, logs:PutLogEvents]
+                Resource: !GetAtt FunctionLogs.Arn
+              - Effect: Allow
+                Action: [dynamodb:GetItem, dynamodb:PutItem, dynamodb:DeleteItem]
+                Resource: [!GetAtt Trips.Arn, !GetAtt Cache.Arn]
+              - Effect: Allow
+                Action: dynamodb:UpdateItem
+                Resource: !GetAtt Cache.Arn
+                Condition:
+                  ForAllValues:StringLike:
+                    dynamodb:LeadingKeys: ['quota:*']
+              - Effect: Allow
+                Action: ssm:GetParameters
+                Resource:
+                  - !Sub 'arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter${ORSParameterName}'
+                  - !If
+                    - UseGemini
+                    - !Sub 'arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter${GeminiParameterName}'
+                    - !Ref AWS::NoValue
+              - !If
+                - UseGemini
+                - !Ref AWS::NoValue
+                - Effect: Allow
+                  Action: bedrock:InvokeModel
+                  Resource: !Sub 'arn:${AWS::Partition}:bedrock:${AWS::Region}::foundation-model/${OptionalBedrockModelId}'
+
+  Backend:
+    Type: AWS::Serverless::Function
+    Metadata:
+      BuildMethod: makefile
+    Properties:
+      FunctionName: !Sub '${AWS::StackName}-backend'
+      CodeUri: ../.sam-source/
+      Handler: backend/src/lambda.handler
+      Runtime: nodejs22.x
+      Architectures: [x86_64]
+      MemorySize: 512
+      Timeout: 29
+      Role: !GetAtt BackendRole.Arn
+      ReservedConcurrentExecutions: !If [ReserveCapacity, !Ref ReservedConcurrency, !Ref AWS::NoValue]
+      Environment:
+        Variables:
+          NODE_ENV: production
+          FRONTEND_ORIGINS: !Ref AllowedOrigin
+          STORAGE_PROVIDER: dynamodb
+          TRIP_TABLE_NAME: !Ref Trips
+          CACHE_TABLE_NAME: !Ref Cache
+          TRIP_TTL_SECONDS: '3600'
+          DAILY_ANALYSIS_LIMIT: !Ref DailyAnalysisLimit
+          DAILY_AI_LIMIT: !Ref DailyAILimit
+          ROUTE_CACHE_ENABLED: 'false'
+          AI_PROVIDER: !Ref AIProvider
+          GEMINI_MODEL: !Ref GeminiModel
+          BEDROCK_MODEL_ID: !Ref OptionalBedrockModelId
+          ORS_PARAMETER_NAME: !Ref ORSParameterName
+          GEMINI_PARAMETER_NAME: !Ref GeminiParameterName
+          AI_FALLBACK_ENABLED: 'false'
+          AI_REQUEST_TIMEOUT_MS: '18000'
+          REQUEST_TIMEOUT_MS: '21000'
+          JSON_LIMIT_BYTES: '16384'
+      Events:
+        Health:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref Api
+            Method: GET
+            Path: /api/health
+            PayloadFormatVersion: '2.0'
+            TimeoutInMillis: 29000
+        Locations:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref Api
+            Method: GET
+            Path: /api/locations
+            PayloadFormatVersion: '2.0'
+            TimeoutInMillis: 29000
+        Analyze:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref Api
+            Method: POST
+            Path: /api/trips/analyze
+            PayloadFormatVersion: '2.0'
+            TimeoutInMillis: 29000
+        Retrieve:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref Api
+            Method: GET
+            Path: /api/trips/{tripId}
+            PayloadFormatVersion: '2.0'
+            TimeoutInMillis: 29000
+        Insight:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref Api
+            Method: POST
+            Path: /api/trips/{tripId}/insight
+            PayloadFormatVersion: '2.0'
+            TimeoutInMillis: 29000
+        Chat:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref Api
+            Method: POST
+            Path: /api/trips/{tripId}/chat
+            PayloadFormatVersion: '2.0'
+            TimeoutInMillis: 29000
+Outputs:
+  ApiBaseUrl:
+    Value: !Sub 'https://${Api}.execute-api.${AWS::Region}.${AWS::URLSuffix}'
+  BackendFunctionName:
+    Value: !Ref Backend
+  TripTableName:
+    Value: !Ref Trips
+  CacheTableName:
+    Value: !Ref Cache
+  Region:
+    Value: !Ref AWS::Region

@@ -7,13 +7,15 @@ function check(condition, message) {
   if (!condition) throw new Error(message);
 }
 
-export async function validateBackend(baseUrl, log = console.log, now = Date.now()) {
+export async function validateBackend(baseUrl, log = console.log, now = Date.now(), deployment) {
   let failures = 0;
   let partial = false;
   let passed = 0;
   let skipped = 0;
 
+  let details = "";
   async function step(label, run) {
+    details = "";
     if (!run) {
       skipped++;
       log("SKIPPED | " + label + " | Prerequisite unavailable");
@@ -22,28 +24,35 @@ export async function validateBackend(baseUrl, log = console.log, now = Date.now
     try {
       const result = await run();
       passed++;
-      log("PASS | " + label);
+      log("PASS | " + label + details);
       return result;
     } catch (error) {
       failures++;
-      log("FAIL | " + label + " | " + error.message);
+      log("FAIL | " + label + details + " | " + error.message);
     }
   }
 
   async function request(path, body, expected = 200) {
+    const start = performance.now();
     let response;
     try {
       response = await fetch(new URL("/api/" + path, baseUrl), {
         method: body ? "POST" : "GET",
-        headers: body ? { "Content-Type": "application/json" } : {},
+        headers: {
+          ...(body && { "Content-Type": "application/json" }),
+          ...(deployment?.origin && { Origin: deployment.origin }),
+        },
         body: body ? JSON.stringify(body) : undefined,
         redirect: "error",
         signal: AbortSignal.timeout(32000),
       });
     } catch {
+      if (deployment) throw new Error("API unreachable or timed out");
       throw new Error("Check BACKEND_BASE_URL and start the backend with npm run dev.");
     }
     const json = await response.json().catch(() => null);
+    if (deployment) details = " | HTTP " + response.status + " | " + Math.round(performance.now() - start) + " ms";
+    if (deployment?.origin) check(response.headers.get("access-control-allow-origin") === deployment.origin, "CORS mismatch");
     if (response.status !== expected) {
       const hint = response.status === 502 || response.status === 504
         ? " Check provider connectivity and backend routing credentials." : "";
@@ -64,6 +73,21 @@ export async function validateBackend(baseUrl, log = console.log, now = Date.now
     return match;
   }
 
+  if (deployment?.origin) {
+    await step("CORS preflight", async () => {
+      const start = performance.now();
+      const response = await fetch(new URL("/api/trips/analyze", baseUrl), {
+        method: "OPTIONS", redirect: "error", signal: AbortSignal.timeout(10000),
+        headers: { Origin: deployment.origin, "Access-Control-Request-Method": "POST",
+          "Access-Control-Request-Headers": "content-type" },
+      }).catch(() => null);
+      check(response, "Preflight unreachable");
+      details = " | HTTP " + response.status + " | " + Math.round(performance.now() - start) + " ms";
+      check(response.ok && response.headers.get("access-control-allow-origin") === deployment.origin &&
+        /POST/i.test(response.headers.get("access-control-allow-methods")) &&
+        /content-type/i.test(response.headers.get("access-control-allow-headers")), "Invalid CORS response");
+    });
+  } else if (deployment) log("SKIPPED | CORS | No frontend origin supplied");
   const healthy = await step("Health", async () => {
     const health = await request("health");
     check(health.status === "ok" && health.application === "WinterShield AI", "Unexpected application");
@@ -95,16 +119,31 @@ export async function validateBackend(baseUrl, log = console.log, now = Date.now
     if (partial) log("INCOMPLETE | Check forecast availability and regional US AQI coverage.");
     return result;
   }));
-  await step("Saved report matches original", analysis && (async () => {
+  const persisted = await step("Saved report matches original", analysis && (async () => {
     const saved = await request("trips/" + analysis.data.tripId);
     check(saved.success && saved.meta?.isSnapshot && saved.meta.refreshed === false &&
       saved.meta.expiresAt === analysis.meta.expiresAt && isDeepStrictEqual(saved.data, analysis.data),
       "Snapshot contents or timestamps changed");
+    return true;
   }));
   await step("Invalid input rejected", healthy && (async () => {
     const invalid = await request("trips/analyze", { departureTime: "invalid" }, 400);
     check(invalid.success === false && invalid.error?.code === "INVALID_JOURNEY_INPUT", "Unexpected error format");
   }));
+  if (deployment) {
+    for (const action of ["insight", "chat"]) {
+      await step(action, persisted && (async () => {
+        const body = action === "chat" ? { message: "Which checkpoint has the lowest visibility?" } : {};
+        const { data } = await request("trips/" + analysis.data.tripId + "/" + action, body);
+        const source = data?.provider;
+        check(["bedrock", "gemini", "deterministic-fallback"].includes(source), "Invalid provider");
+        details += " | " + source;
+        check(source !== "deterministic-fallback", "AI unavailable");
+        check(data.tripId === analysis.data.tripId && data.evidence?.length &&
+          (action === "chat" ? data.answer : data.summary), "Missing response or evidence");
+      }));
+    }
+  }
   log("PASS " + passed + " | FAIL " + failures + " | SKIPPED " + skipped + (partial ? " | INCOMPLETE" : ""));
   return failures === 0 && !partial && skipped === 0;
 }

@@ -13,7 +13,11 @@
     "demo:engine": "node backend/scripts/demo-engine.js",
     "validate:engine": "node backend/scripts/validate-engine.js",
     "validate:backend": "node backend/scripts/validate-backend.js",
-    "validate:ai": "node backend/scripts/validate-ai.js"
+    "validate:ai": "node backend/scripts/validate-ai.js",
+    "sam:stage": "node infrastructure/stage.mjs",
+    "sam:build": "npm run sam:stage && sam build --template-file infrastructure/template.yaml",
+    "validate:deployment": "node backend/scripts/validate-deployment.js",
+    "sam:verify": "node infrastructure/verify-package.mjs"
   },
   "devDependencies": {
     "@testing-library/dom": "^10.4.2",

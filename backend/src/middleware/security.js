@@ -1,6 +1,6 @@
 import { ApiError } from "./errorHandler.js";
 
-export function security(origins) {
+export function security(origins, gatewayCors = false) {
   return (req, res, next) => {
     res.set({
       "X-Content-Type-Options": "nosniff",
@@ -14,6 +14,7 @@ export function security(origins) {
     if (!origins.includes(origin)) {
       return next(new ApiError(403, "ORIGIN_DENIED", "Origin is not permitted."));
     }
+    if (gatewayCors) return next();
     res.set("Access-Control-Allow-Origin", origin);
     res.set("Access-Control-Expose-Headers", "X-Request-Id, X-Cache, Retry-After");
     if (req.method === "OPTIONS") {

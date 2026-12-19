@@ -21,3 +21,6 @@
 - Follow [Agentic AI](docs/AGENTIC_AI.md). Bind tools to one retrieved snapshot and use its active window. Validate tool inputs and evidence. Share deadlines and budgets across providers.
 - Keep local Bedrock bearer tokens in the backend only. Use standard on-demand inference, no provisioned resources. Keep Gemini opt-in. Never trace prompts, provider responses or chat.
 - Mock AI SDK calls during tests. Run npm run validate:ai only for a needed live check. Preserve the report summary when inference fails.
+
+- See [AWS deployment](docs/AWS_DEPLOYMENT.md). Keep memory storage local by default. Mock SSM and DynamoDB in tests. Preserve numeric TTL checks, conditional daily quotas and the restricted runtime role.
+- Stage only source and manifests. Validate SAM and verify packaged HTTP API v2 handling before deployment. Never deploy, create parameters or delete cloud resources without approval.

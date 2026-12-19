@@ -1,4 +1,5 @@
-const base = (import.meta.env.VITE_API_BASE_URL || "").replace(/\/$/, "");
+import { apiOrigin } from "./apiOrigin";
+const base = apiOrigin(import.meta.env.VITE_API_BASE_URL, import.meta.env.PROD);
 const unavailable = "Cannot reach WinterShield. Check your connection and try again.";
 const invalid = "The server returned an unexpected response. Please try again.";
 
@@ -21,6 +22,7 @@ async function request(path, signal, body) {
     throw new Error(response?.ok ? invalid : unavailable);
   }
   if (response.status === 429) {
+    if (json?.error?.code === "DAILY_LIMIT") throw new Error("Daily demo limit reached. Try again after midnight UTC.");
     const wait = Number(response.headers.get("Retry-After"));
     throw new Error(wait > 0 ? "Request limit reached. Retry in " + wait + " seconds." : "Too many requests. Try again shortly.");
   }
