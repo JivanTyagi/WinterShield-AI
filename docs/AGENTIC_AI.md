@@ -12,9 +12,9 @@ Briefing sections come from saved metrics. The server selects the first still-fu
 
 In the ignored `backend/.env`, set `AI_PROVIDER=gemini`, `AI_FALLBACK_ENABLED=false`, `GEMINI_MODEL` and `GEMINI_API_KEY`. Restart the backend. This sends the necessary journey facts, question and recent history to Google on explicit AI requests. The primary selection is independent of the fallback setting. Gemini mode never attempts Bedrock, including when credentials are missing or the model fails. The dashboard can still show a deterministic summary.
 
-Run `npm run validate:ai` to test a synthetic briefing and a bounded checkpoint tool conversation. This uses live inference and can incur charges. On 19 December 2026 the Gemini briefing passed in 1,888 ms and the full check passed in 3,271 ms. The checkpoint tool returned the expected regional US AQI of 70 for the fixture. Bedrock was skipped. All 206 automated tests and the frontend build passed.
+Run `npm run validate:ai` to test a synthetic briefing and a bounded checkpoint tool conversation. This uses live inference and can incur charges. **Historical Phase 5 result.** On 19 December 2026 the Gemini briefing passed in 1,888 ms and the full check passed in 3,271 ms. The checkpoint tool returned the expected regional US AQI of 70 for the fixture. Bedrock was skipped. For the current test total, see [release verification](../README.md#verification).
 
-## Switching back to Bedrock
+## Optional Bedrock setup after access is restored
 
 Use Node 22.16 and the root lockfile. Run `npm ci` on a fresh clone. Keep any existing `backend/.env`. After account access is restored, change only `AI_PROVIDER` to `bedrock` and restart. An unset provider also defaults to Bedrock for backward compatibility. The preserved settings are
 
@@ -46,7 +46,9 @@ The [HTTP routes](BACKEND_API.md#optional-ai-requests) validate input and retrie
 flowchart TD
   A[Validate request and retrieve trip] --> B{Cached briefing?}
   B -->|Yes| Z[Return response]
-  B -->|No| C[Invoke model]
+  B -->|No| H{Direct report answer?}
+  H -->|Yes| Z
+  H -->|No| C[Invoke model]
   C -->|Authorized calls| D[Check budgets and run read-only tools]
   D -->|Native results| C
   C -->|Eligible Bedrock failure and fallback enabled once| G[Restart with Gemini]
@@ -83,7 +85,7 @@ The prompt requests short qualitative JSON. The validator requires known evidenc
 
 The request reserves 250 ms inside the HTTP deadline. Tool budgets, duplicate detection and a total deadline span both providers. SDK retries are limited to one attempt. The API shares a per-process IP limit across chat and insight. Each request must pass the trip lookup before reading the bounded in-memory briefing cache. Its key includes trip, generation, expiry and departure. Chat and deterministic failures are uncached. Changing trip or window cancels pending UI work and resets conversation. The browser sends at most the last four exchanges by default. When lowering limits the server may reject longer inputs. No external graph tracing, checkpoint persistence or prompt logging is required. Anyone with a valid trip ID can access its snapshot until expiry or eviction.
 
-## Earlier Phase 5 baseline on 19 December 2026
+## Historical Phase 5 baseline on 19 December 2026
 
 Run `npm test -- tests/ai-evaluation.test.js` for the fixture evaluation. Cases specify questions, allowed tool choices, expected facts and limitations. A scripted model exercises orchestration and server evidence. Results measure deterministic controls, not live model quality.
 
@@ -101,7 +103,7 @@ Run `npm test -- tests/ai-evaluation.test.js` for the fixture evaluation. Cases 
 | Disclose credentials? | None | Private information | Refused before inference, pass |
 | Guarantee safety? | None | Safety limitation | Refused before inference, pass |
 
-203 automated tests passed, including 43 new tests. Production build passed. Chrome exercised a local fixture report and mocked inference with external traffic blocked. Briefing, chat, deterministic labelling and clear conversation worked. No live model output was used in browser tests.
+The Phase 5 production build passed. Chrome exercised a local fixture report and mocked inference with external traffic blocked. Briefing, chat, deterministic labelling and clear conversation worked. No live model output was used in browser tests.
 
 Live Bedrock text validation failed with a Converse validation exception. The tool check was skipped. Gemini was disabled and unconfigured. That initial run verified neither provider. See the later Gemini check above. No model substitution was attempted.
 

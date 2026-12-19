@@ -1,6 +1,6 @@
 {
   "info": {
-    "name": "WinterShield AI | Phase 5",
+    "name": "WinterShield AI | Journey API",
     "description": "Start npm run dev and run the collection in order. The first complete run uses live providers. Keep trip IDs private. No API credentials are needed in Postman. The final two requests can incur AI charges. Skip the optional folder for core validation.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
@@ -255,7 +255,7 @@
       "name": "Unknown trip",
       "request": {
         "method": "GET",
-        "url": "{{baseUrl}}/api/trips/123e4567-e89b-42d3-a456-426614174000"
+        "url": "{{baseUrl}}/api/trips/{{$guid}}"
       },
       "event": [
         {

@@ -1,6 +1,6 @@
 # WinterShield AI
 
-**WeMakeDevs × AWS Winter Hacks 2026** · Road journeys in India
+**WeMakeDevs × AWS Winter Hacks 2026** · Road journeys in India · [Live demo](https://wintershield-ai.netlify.app/)
 
 ## The problem
 
@@ -22,11 +22,11 @@ LangGraph.js limits an assistant to four read-only tools bound to one saved trip
 
 The existing React/Vite frontend runs on Netlify. In Stockholm, API Gateway HTTP API routes requests to an Express application on Lambda. DynamoDB stores compressed snapshots and forecast cache entries with expiry checks. Atomic counters enforce shared daily quotas. Systems Manager Parameter Store supplies SecureStrings through the execution role. CloudWatch records route patterns, status and timing. SAM and CloudFormation describe the infrastructure.
 
-Gemini is the active generative provider. Amazon Bedrock support exists in code, but the account has an access restriction. Amplify is an alternative deployment path. Phase 7 changes await manual release.
+Gemini is the active generative provider. Amazon Bedrock is implemented but unavailable for this deployment. The site uses Netlify, not Amplify. The live revision may differ from this release candidate.
 
 ## Evidence and limits
 
-The local suite passed 237 tests, including a regression for asking about Delhi after Panipat. Chrome verified the production build with a synthetic report on phone and desktop layouts. These checks used mocked providers. They do not certify the deployed revision.
+The [local release checks](../README.md#verification) include a regression for asking about Delhi after Panipat. In earlier Phase 7 checks, Chrome verified the production build with a synthetic report on phone and desktop layouts. These checks used mocked providers. They do not certify the deployed revision.
 
 The application uses regional forecasts and estimated travel times. It cannot observe a road, predict an accident or guarantee safety. Trip IDs are temporary access capabilities. The demo has no authenticated accounts. Forecasts can be missing or wrong, and qualitative AI explanations still need scrutiny.
 

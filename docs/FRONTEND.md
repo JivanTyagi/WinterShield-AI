@@ -2,7 +2,7 @@
 
 ## Local setup
 
-Follow the [root setup](../README.md#start-locally) and open http://localhost:5173. The only startup request is the backend health check. Select suggestions for both endpoints, set the departure and flexibility, then choose **Analyze Journey**. A new analysis can consume provider quota.
+Follow the [root setup](../README.md#run-locally) and open http://localhost:5173. The only startup request is the backend health check. Select suggestions for both endpoints, set the departure and flexibility, then choose **Analyze Journey**. A new analysis can consume provider quota.
 
 Leave `VITE_API_BASE_URL` unset for the Vite proxy. For a separate backend, set it in `frontend/.env.local` to the public origin, such as `http://127.0.0.1:5000`, without an `/api` suffix. Allow the exact browser origin in the backend's `FRONTEND_ORIGINS`. Restart the servers after configuration changes and rebuild for production. Vite embeds public settings in the bundle. Keep all credentials in the backend. For Netlify, build with the HTTPS API Gateway origin. Follow the [manual deployment workflow](REDEPLOY.md).
 
@@ -36,9 +36,9 @@ Use Tab to move between controls, arrows and Enter to choose a suggestion, and E
 
 Run `npm test` and `npm run build` from the root. Vitest, jsdom and React Testing Library exercise the UI in `tests/frontend.test.jsx` with mocked requests and map/chart components. Keep the fetch guard on. Browser checks cover real rendering.
 
-On 18 December 2026, headless Chrome with a Los Angeles timezone submitted Panipat to Chandigarh at 20:30 IST. The live report showed 161 km, eight checkpoints and five complete departure windows. Selecting 18:30 IST changed minimum visibility from 5,620 m to 6,100 m. Both chart paths, the checkpoint popup and table updated with no new API request. The road line stayed fixed. Reopening the saved report used one snapshot request.
+**Historical Phase 4 run.** On 18 December 2026, headless Chrome with a Los Angeles timezone submitted Panipat to Chandigarh at 20:30 IST. The live report showed 161 km, eight checkpoints and five complete departure windows. Selecting 18:30 IST changed minimum visibility from 5,620 m to 6,100 m. Both chart paths, the checkpoint popup and table updated with no new API request. The road line stayed fixed. Reopening the saved report used one snapshot request.
 
-Widths of 1440, 1024, 768 and 375 CSS pixels showed no page overflow. Leaflet cancelled four tile requests during resizing and the final map rendered. A separate browser fixture exercised partial coverage, missing and zero visibility, unavailable AQI, no preferred window and blocked tiles. Those cases were simulated. See the [actual screenshots](../README.md).
+Widths of 1440, 1024, 768 and 375 CSS pixels showed no page overflow. Leaflet cancelled four tile requests during resizing and the final map rendered. A separate browser fixture exercised partial coverage, missing and zero visibility, unavailable AQI, no preferred window and blocked tiles. Those cases were simulated. See the [screenshots](../README.md#screenshots).
 
 ## Credits and limits
 

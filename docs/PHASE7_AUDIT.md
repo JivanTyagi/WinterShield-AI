@@ -1,19 +1,28 @@
-# Phase 7 security and deployment review
+# Public security review
 
-Scope covers repository code, the SAM template, local Git history, offline tests and the compiled frontend. The owner reports a Netlify site and AWS backend in Stockholm. No AWS or Netlify account, live endpoint, environment file, stored credential, billing data or production log was inspected. The deployed configuration may differ from the template.
+**Scope** • Local release candidate, Git objects and index, generated assets, saved API collection, application code and infrastructure template. This review covers source and local build behaviour. Live IAM grants, Netlify settings, AWS configuration and provider accounts were outside scope.
 
-| Control | Finding and verification |
+## Release hygiene
+
+- The review used filename and pattern checks for credentials, local paths, account metadata, identifiers, saved requests and authentication material. Local secret stores stay outside the release. The Postman collection uses public sample cities, empty runtime variables and a generated ID for the unknown-trip test.
+- Only the public API origin belongs in frontend configuration. Keep provider credentials in backend-only local configuration or encrypted Parameter Store entries. Production uses the Lambda execution role.
+- Keep Git history intact. Review author metadata separately before opening repository access. Pattern checks are heuristic and cannot prove absence of every sensitive value. Inspect the final staged changes, including screenshots, after any edits.
+
+## Controls and limits
+
+| Area | Implementation and residual risk |
 | --- | --- |
-| Credential handling | Git path history across 18 local commits contained only backend/.env.example among the credential filenames checked. A filename-only Git pattern check for common AWS, Google, private key and long provider assignments returned no matches. The local dotenv file and samconfig.toml are ignored. These checks cannot prove absence of every secret. The frontend requires only VITE_API_BASE_URL. |
-| IAM | BackendRole in infrastructure/template.yaml permits specific log streams, table reads/writes/deletes, conditional quota updates on the cache table and GetParameters for the named parameters. Bedrock invocation is conditional on switching providers. Default SSM managed key assumed. No wildcard administrator policy. Review actual attached policies separately. |
-| Retention | DynamoDB uses numeric Unix seconds. dynamoItem.js rejects missing, invalid and elapsed expiry before decompression. Trip reads are consistent. The AI service checks the snapshot before cache lookup and checks expiry again after generation. Expired records can remain physically present until TTL cleanup. |
-| CORS | HTTP API owns preflight and headers. The Lambda app validates Origin without duplicating headers. Local Express returns its own CORS headers. AllowedOrigin must be the exact production Netlify origin. The template placeholder must never replace that value during an update. Verify the actual origin with the manual preflight in REDEPLOY.md. |
-| Abuse and costs | Gateway default rate/burst is 5/10, locations 3/6, analysis 2/4 and each AI route 1/2 per second. Express adds per-process limits from trusted source IP and a 16 KiB body limit. DynamoDB conditionally increments separate global UTC-day counters with defaults of 100 analyses and 200 shared AI requests. Cache hits for briefings skip the counter. Redirects and unsuccessful requests can count. Outages fail closed. Quotas are not a spending cap. |
-| Agent boundaries | Only four Zod-validated read-only tools see the selected snapshot. No tool accepts a trip ID, network address or code. Defaults are two tool rounds, four calls and 700 output tokens. The AWS template allows 18 seconds within the 21-second request deadline. Direct data answers perform one authorized lookup. Assistant history is excluded from provider prompts. A relevant prior user question can clarify a follow-up. |
-| Logs | Express emits route patterns and selected operational metadata. HTTP API access logs use routeKey, request ID, status and latency. Adapter debugging and graph tracing are disabled. Tests check for identifiers, personal data, provider failures and credential markers. Seven-day log retention is configured. Keep request bodies, full URLs, prompts and headers out of screenshots and support tickets. |
+| AWS permissions | The SAM role scopes logging, DynamoDB and parameter reads to project resources. Counter updates are restricted by key prefix. Bedrock permission is conditional. Check the effective policies and any additional grants in the deployed account. |
+| Snapshot access | The backend rejects expired records on read, independently of DynamoDB cleanup. Expiry does not imply immediate physical deletion. Anyone with a valid trip identifier can retrieve the temporary report. Keep trip links private. |
+| Browser access | API Gateway handles preflight. Express also checks the configured origin. Verify the exact Netlify origin after deployment. CORS cannot authenticate direct HTTP clients. |
+| Usage controls | Gateway throttling, request validation, per-process IP limits and conditional shared daily counters reduce abuse. Failed attempts can count. Quotas and billing alerts are not spending caps. |
+| Assistant | Tools are read-only and limited to one saved report. The server checks arguments, evidence, call budgets and deadlines. The model receives relevant journey context. Avoid sensitive personal details in messages. Generated explanations may still be wrong. |
+| Observability | The application records route patterns, operational counters and sanitized error codes. The template sets seven-day log retention. Keep request bodies, raw URLs, credentials and conversations out of logs and public recordings. |
 
-## Remaining actions for the owner
+## Before release
 
-- A credential previously appeared in shared editor context. Revoke the exposed value if still active, replace it locally and in the correct SecureString, then recycle warm execution environments. Rotation cannot be verified from Git.
-- Verify the live stack's IAM role, Netlify origin, rate settings, TTL status and log retention after approval. Public trip IDs act as temporary capabilities. CORS cannot authenticate callers. Add authentication and per-user access controls before storing personal histories.
-- The English intent rules and qualitative text filters have limits. They cannot prove every generated sentence or detect every injection. Evidence and forecasts can be incomplete. Do not treat a forecast as a road-safety assessment.
+1. Run the [offline checks](../README.md#verification) and inspect the staged file list and diff privately. Keep only the sanitized public review.
+2. Verify the production origin, IAM policies, retention settings and quotas with an authorized role when performing the [manual release](REDEPLOY.md).
+3. Review the platform's secret scanning and push protection settings. If a suspicious value is found, stop publication and have the owner investigate it privately.
+
+For private reporting, use the repository's private vulnerability reporting channel if enabled. Never post credentials, private trip URLs or raw logs in public issues.

@@ -23,7 +23,7 @@ Both forecasts request three GMT calendar days in Unix seconds. Validation check
 
 Each attempt has an eight-second timeout. A temporary GET failure can trigger one retry after 300 ms. POST requests, HTTP 429 and responses with Retry-After are not automatically retried.
 
-## Recorded live run
+## Historical live run
 
 On 18 December 2026, Task 6 verified a Panipat to Chandigarh driving route of 161.0 km with an estimated duration of 122 minutes and 823 vertices. The middle vertex by index is a sample point. Its position does not imply half the trip time or distance.
 
@@ -37,7 +37,7 @@ These counts describe one forecast run. Future coverage can change. Forecast gri
 
 ## Sources and attribution
 
-Keep visible credits with displayed data, including any future maps and charts. Credit the providers and identify changes such as UTC conversion, sampling and summarized counts.
+Keep visible credits with displayed data, including maps and charts. Credit the providers and identify changes such as UTC conversion, sampling and summarized counts.
 
 - Weather data by [Open-Meteo](https://open-meteo.com/), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Review the [data licence](https://open-meteo.com/en/license) and [API usage terms](https://open-meteo.com/en/terms) before public or commercial use.
 - Location data from [GeoNames](https://www.geonames.org/) via [Open-Meteo geocoding](https://open-meteo.com/en/docs/geocoding-api).

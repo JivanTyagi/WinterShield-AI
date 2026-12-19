@@ -1,53 +1,68 @@
 # WinterShield AI
 
-**Compare forecast visibility along a road journey in India, checkpoint by checkpoint, at the time you expect to arrive.**
+## [Open the live demo ↗](https://wintershield-ai.netlify.app/)
 
-Built for WeMakeDevs × AWS Winter Hacks 2026. A driver leaving Panipat at dawn may reach the middle of the route hours after checking the weather at home. WinterShield AI uses the shape and duration of a driving route to compare that journey across several departure times.
+**Compare winter visibility forecasts along a road journey in India.** Built for WeMakeDevs × AWS Winter Hacks 2026.
 
-[Hackathon submission](docs/HACKATHON_SUBMISSION.md) · [Three-minute demo](docs/DEMO_SCRIPT.md) · [Deployment guide](docs/REDEPLOY.md) · [Security review](docs/PHASE7_AUDIT.md)
+A driver leaving Panipat at dawn needs to know how visibility could change **when they reach each stretch of road**. A forecast for the starting city alone misses both the route and the timing. WinterShield AI estimates checkpoint arrivals and compares up to five departure windows using the same road route.
 
-## What you can do
+[Quick demo](#quick-demo) · [Architecture](#architecture) · [Run locally](#run-locally) · [Verification](#verification) · [Hackathon submission](docs/HACKATHON_SUBMISSION.md)
 
-- Search for two Indian locations and select a departure within 48 hours in Indian Standard Time.
-- Inspect the road line, representative checkpoints, estimated arrivals and visibility profile. See regional US AQI separately.
-- Switch among up to five analysed departures. The map, charts and checkpoint table use the same selected window without another route or weather request.
-- Request a briefing or ask a follow-up. Supporting evidence comes from the saved trip. A labelled report summary remains available if inference fails.
-- Reopen the last available snapshot in the same browser session. The default snapshot lifetime is one hour.
+## Quick demo
+
+Explore the [live site](https://wintershield-ai.netlify.app/) in about **80 seconds**. Provider response times may vary.
+
+| Time | Action | What to look for |
+| --- | --- | --- |
+| 0–20 s | Select **Panipat, Haryana** and **Chandigarh** from the suggestions. Pick a time about three hours ahead in IST and two hours of flexibility. | A departure far enough ahead to include earlier alternatives. |
+| 20–40 s | Click **Analyze Journey**. Select a marker on the road line. | Compare its estimated arrival and forecast visibility with the matching checkpoint row. |
+| 40–60 s | Select a different departure in the comparison. | The route stays fixed while arrival times, visibility and regional US AQI update. Look for the lowest available visibility and any gaps. |
+| 60–80 s | Choose **Generate briefing** or ask **What about regional US AQI?** | Check the source label and evidence. When inference is unavailable, the saved report still works. |
+
+The public deployment uses Netlify and AWS with Gemini. This repository includes release-candidate updates. The exact deployed revision and live model responses have not been independently verified for this release.
 
 ## Screenshots
 
-![Journey planner with origin, destination and IST departure controls](docs/screenshots/planner.png)
+![Desktop planner with Indian city search, IST departure and flexibility controls](docs/screenshots/planner.png)
 
-![Desktop route report with checkpoint map, comparisons and charts](docs/screenshots/report.png)
+| Desktop journey report | Mobile report |
+| --- | --- |
+| [![Desktop map, comparison, charts and checkpoint table](docs/screenshots/report.png)](docs/screenshots/report.png) | [![Mobile checkpoint map and departure comparison](docs/screenshots/mobile.png)](docs/screenshots/mobile.png) |
 
-[Mobile report](docs/screenshots/mobile.png) · [Phase 7 mobile briefing with synthetic data](docs/screenshots/briefing-fixture.png)
+[See the mobile briefing with AI disabled](docs/screenshots/briefing-fixture.png). The planner and journey reports are historical browser captures from 18 December 2026. The briefing is labelled synthetic test data. These images do not describe current road conditions.
 
-The planner and report captures are from local browser verification on 18 December 2026. The new briefing capture is an explicitly labelled offline fixture with AI disabled. None of these images represents current conditions.
-
-## Deployment status
-
-The existing deployment uses **Netlify** for the React/Vite site and **AWS in eu-north-1** for the backend. Gemini is the active AI provider. The Bedrock Converse adapter is retained, but the account has reported an access restriction. Amplify is an unused alternative. Phase 7 changes await review and manual redeployment. See the [audit](docs/PHASE7_AUDIT.md) for the limits of local verification.
+## Architecture
 
 ```mermaid
 flowchart TD
-  Browser[Browser] --> Web[Netlify · React and Vite]
-  Browser --> Tiles[OpenStreetMap tiles]
-  Browser --> API[API Gateway HTTP API]
-  API --> App[Lambda · Node 22 and Express]
-  App --> Engine[Journey engine]
-  Engine --> ORS[openrouteservice road geometry]
-  Engine --> Weather[Open-Meteo weather and CAMS forecasts]
-  App --> Geo[Open-Meteo geocoding]
-  App --> DB[DynamoDB · snapshots, cache and daily counters]
-  App --> SSM[Systems Manager Parameter Store]
-  App --> Agent[LangGraph.js assistant]
-  Agent --> Tools[Read-only saved journey tools]
-  Agent --> Gemini[Google Gemini]
-  API --> Logs[CloudWatch Logs]
-  App --> Logs
+    Hosting[Netlify · React and Vite] -->|Static site| Browser[Browser]
+    Browser -->|Map tiles| OSM[OpenStreetMap]
+    subgraph AWS["AWS · Europe (Stockholm)"]
+      Gateway[API Gateway HTTP API] --> Lambda[Lambda · Node.js and Express]
+      Lambda --> Trips[(DynamoDB snapshots)]
+      Lambda --> Cache[(DynamoDB forecast cache and quotas)]
+      Lambda --> Params[Systems Manager Parameter Store]
+      Lambda --> Logs[CloudWatch Logs]
+      Gateway --> Logs
+      Role[IAM execution role] -.-> Lambda
+    end
+    Browser -->|HTTPS| Gateway
+    Lambda -->|Driving route| ORS[openrouteservice]
+    Lambda -->|Locations and forecasts| Forecasts[Open-Meteo · GeoNames · CAMS]
+    Lambda -->|Bounded LangGraph workflow| Gemini[Google Gemini]
 ```
 
-AWS SAM and CloudFormation define the public routes, execution role, function, log groups and two on-demand tables. The backend retrieves encrypted provider keys with its execution role. Local development uses memory storage.
+| AWS service | Purpose in WinterShield AI |
+| --- | --- |
+| Amazon API Gateway | Routes six HTTP endpoints, handles browser preflight and throttles public requests. |
+| AWS Lambda | Runs Express, the deterministic comparison engine and the optional assistant on Node.js 22. |
+| Amazon DynamoDB | Stores expiring snapshots, provider cache records and atomic daily usage counters in two on-demand tables. |
+| AWS Systems Manager Parameter Store | Supplies encrypted routing and model credentials to the backend during initialization. |
+| AWS IAM | Grants the Lambda role scoped permissions for the tables, parameters and log streams. |
+| Amazon CloudWatch Logs | Records operational events such as route pattern, status, latency and cache outcomes. |
+| AWS SAM and AWS CloudFormation | Build the Lambda artifact and define the backend resources for reviewed stack updates. |
+
+Netlify hosts the frontend. AWS Amplify is an unused alternative. The Amazon Bedrock adapter is implemented but unavailable for this deployment. Gemini handles model requests. No model is needed for route calculations, forecast alignment or departure ranking.
 
 ## How departure comparison works
 
@@ -101,7 +116,7 @@ npm run dev
 
 Open http://localhost:5173. Vite proxies /api to http://127.0.0.1:5000. Restart after backend configuration changes. Keep credentials out of Git, browser variables, screenshots and logs.
 
-## Test and build
+## Verification
 
 ```sh
 npm test
@@ -109,17 +124,21 @@ npm run build
 npm run demo:engine
 ```
 
-Phase 7 local verification passed **237 tests across 19 files**, including the previous 217. The production Vite build passed. Chrome checked the fixture briefing and chat at 320, 375, 768 and 1440 CSS pixels. Tests mock AWS and inference. The demo uses synthetic geometry and forecasts. Live validation commands consume quota and are separate from regression tests.
+| Latest local release check | Result |
+| --- | --- |
+| Vitest | 237 tests passed across 19 files |
+| Vite production frontend | Build passed |
 
-## Update the existing deployment
+The automated suite mocks external providers. The engine demo is synthetic. Earlier Phase 7 browser checks used a fixture at 320, 375, 768 and 1440 CSS pixels. Historical provider results in the guides are separate from these offline checks. Live validation commands can consume provider quota.
 
-Follow the [manual AWS and Netlify runbook](docs/REDEPLOY.md). Prepare the source ZIP with `python3 infrastructure/source-zip.py`. In CloudShell stage the source, lint and build SAM, verify the packaged handler and review the change set for the **existing** stack. Keep AllowedOrigin equal to the Netlify production origin. After the backend update, build the site with the actual HTTPS API Gateway origin.
+## Deployment and technical guides
 
-```sh
-VITE_API_BASE_URL="$API_BASE_URL" npm run build
-```
+Use the [macOS AWS CLI and SAM CLI runbook](docs/REDEPLOY.md) to update the existing stack and upload the static build to the **existing Netlify site**. The local workflow uses the public API Gateway origin in VITE_API_BASE_URL. CloudShell is unavailable for this project.
 
-Publish only the contents of frontend/dist to the existing Netlify project. Keep the API origin free of paths and trailing slashes. The client appends /api. Never put credentials in VITE variables. The original [Phase 6 guide](docs/AWS_DEPLOYMENT.md) documents AWS setup and an optional Amplify workflow.
+- [System architecture](docs/ARCHITECTURE.md) and [AWS controls and cleanup](docs/AWS_DEPLOYMENT.md)
+- [Journey engine](docs/JOURNEY_ENGINE.md), [forecast validation](docs/API_VALIDATION.md) and [REST API](docs/BACKEND_API.md)
+- [Frontend](docs/FRONTEND.md), [assistant](docs/AGENTIC_AI.md) and [public security review](docs/PHASE7_AUDIT.md)
+- [Hackathon submission](docs/HACKATHON_SUBMISSION.md) and [three-minute walkthrough](docs/DEMO_SCRIPT.md)
 
 ## Limits and responsible use
 

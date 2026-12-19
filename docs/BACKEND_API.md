@@ -45,7 +45,7 @@ Supply only one q value of 2–100 characters after trimming. HTTP 200 returns `
 
 Use public city labels only. Each city requires a name, country equal to India, latitude from −90 to 90 and longitude from −180 to 180. The backend drops additional location fields. The country label and range checks do not verify national boundaries. Origin and destination coordinates must differ. Do not submit contact names, street addresses or credentials.
 
-The following shell example uses the verified city coordinates from the [18 December 2026 provider run](API_VALIDATION.md#recorded-live-run) and generates a departure three hours ahead. It makes live requests.
+The following shell example uses the verified city coordinates from the [18 December 2026 provider run](API_VALIDATION.md#historical-live-run) and generates a departure three hours ahead. It makes live requests.
 
 ```sh
 departure=$(node -p 'new Date(Date.now() + 3 * 3600000).toISOString()')
@@ -163,7 +163,7 @@ JSON logs on standard output include UTC timestamp, level, request ID, method, r
 1. Start both servers with `npm run dev`. Configure the routing key in the backend only.
 2. Import [WinterShield_AI.postman_collection.json](WinterShield_AI.postman_collection.json) in Postman. Set baseUrl to the backend origin without /api.
 3. Run the first seven requests in order. Searches capture origin and destination. Analysis sets departureTime dynamically and saves tripId. The same collection run compares the retrieved report with the original in a temporary variable. The final two requests expect 400 and 404.
-4. Keep the collection private after a live run. Clear tripId before exporting or sharing. See [Postman variable scopes](https://learning.postman.com/docs/tests-and-scripts/write-scripts/postman-sandbox-reference/pm-variables/).
+4. Keep the collection private after a live run. Clear tripId, departureTime and any saved responses before exporting or sharing. The unknown-trip check uses a [generated UUID](https://learning.postman.com/latest-v-12/docs/tests-and-scripts/write-scripts/variables-list). See [Postman variable scopes](https://learning.postman.com/docs/tests-and-scripts/write-scripts/postman-sandbox-reference/pm-variables/).
 
 Alternatively, run `npm run validate:backend` from a second terminal. The command checks health, both cities, a future trip, snapshot equality and invalid input. Failed prerequisites skip dependent checks. A failure, skip or incomplete live report gives a nonzero exit code. Use `npm test` for regular development to conserve API quota.
 

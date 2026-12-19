@@ -1,12 +1,12 @@
 # WinterShield AI architecture
 
-The React planner uses the local Express API for location search, journey analysis and saved reports. Opening the frontend does not request weather or spend routing quota.
+The React planner uses the Express API for location search, journey analysis and saved reports. Opening the frontend does not request weather or spend routing quota.
 
 ## Local setup
 
 Use Node.js 22.16 and npm 10, the versions used for development. From the repository root, run `npm ci` on a fresh clone. Both workspaces use the root lockfile.
 
-For live routing, copy `backend/.env.example` to `backend/.env` only if the local file does not already exist. Set `ORS_API_KEY` there. Leave AWS and AI settings blank during local development. No keys are needed to start the servers or run tests.
+For live routing, copy `backend/.env.example` to `backend/.env` only if the local file does not already exist. Set `ORS_API_KEY` there. Memory storage needs no AWS settings. Configure Gemini only for live model use. No keys are needed to start the servers or run tests.
 
 | Root command | What it does | Provider quota |
 | --- | --- | --- |
@@ -51,15 +51,15 @@ The [frontend guide](FRONTEND.md) describes how a single journey response drives
 
 ## Phase 5 optional assistant
 
-[Agentic AI](AGENTIC_AI.md) uses LangGraph.js to bound read-only tools over one saved report. The local configuration explicitly selects Gemini as primary. Bedrock Converse remains available by switching AI_PROVIDER back to bedrock. Both AI endpoints can return a labelled deterministic report summary.
+[Agentic AI](AGENTIC_AI.md) uses LangGraph.js to bound read-only tools over one saved report. The local configuration explicitly selects Gemini as primary. The optional Bedrock Converse adapter requires restored provider access before use. Both AI endpoints can return a labelled deterministic report summary.
 
-## Phase 6 serverless preparation
+## Serverless deployment
 
-Netlify hosts the static Vite build. See the [current redeployment guide](REDEPLOY.md). HTTP API v2 maps the six REST routes to a Node 22 Lambda handler backed by CodeGenie serverless-express. The same createApp factory serves local HTTP. Lambda loads SecureStrings through its IAM role and reuses the configured Express adapter. Storage defaults to memory locally. DynamoDB mode uses a trip table and a shared cache table with isolated daily quota keys. The [AWS deployment guide](AWS_DEPLOYMENT.md) explains the SAM template, CloudWatch logs, manual deployment and cleanup.
+Netlify hosts the static Vite build. See the [current redeployment guide](REDEPLOY.md). HTTP API v2 maps the six REST routes to a Node 22 Lambda handler backed by CodeGenie serverless-express. The same createApp factory serves local HTTP. Lambda loads SecureStrings through its IAM role and reuses the configured Express adapter. Storage defaults to memory locally. DynamoDB mode uses a trip table and a shared cache table with isolated daily quota keys. The [AWS deployment guide](AWS_DEPLOYMENT.md) explains the SAM template, CloudWatch logs, runtime controls and cleanup.
 
 ## Development credits
 
-The frontend uses React, React DOM, Vite, the React Vite plugin, Tailwind CSS and its Vite plugin. The backend uses Node.js ES modules, Express, dotenv and Zod. npm workspaces, concurrently and Vitest support development. OpenAI Codex assisted with implementation, testing and documentation. See [API sources and credits](API_VALIDATION.md#sources-and-attribution) for data providers.
+The frontend uses React, React DOM, Vite, the React Vite plugin, Tailwind CSS and its Vite plugin. The backend uses Node.js ES modules, Express, dotenv and Zod. npm workspaces, concurrently and Vitest support development. OpenAI Codex and ChatGPT assisted with implementation, testing and documentation. See [API sources and credits](API_VALIDATION.md#sources-and-attribution) for data providers.
 
 ## Phase 3 local storage
 

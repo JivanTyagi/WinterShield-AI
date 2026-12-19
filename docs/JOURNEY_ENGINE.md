@@ -1,6 +1,6 @@
 # Journey Intelligence Engine
 
-Phase 2 compares forecast visibility along a car journey. The engine returns a report and leaves the requested departure unchanged. It does not predict accidents or guarantee road safety.
+The engine compares forecast visibility along a car journey. The engine returns a report and leaves the requested departure unchanged. It does not predict accidents or guarantee road safety.
 
 ## Try it locally
 
@@ -10,7 +10,7 @@ After [local setup](ARCHITECTURE.md#local-setup), run these commands from the re
 | --- | --- |
 | `npm run demo:engine` | Prints synthetic fixture data with a fixed clock. Requires no credentials. |
 | `npm run test -- tests/engine` | Runs deterministic engine tests. |
-| `npm run test` and `npm run build` | Check all tests and the Phase 1 frontend. |
+| `npm run test` and `npm run build` | Run all tests and build the production frontend. |
 | `npm run validate:engine` | Uses real forecasts and a road route. Reserve this for changes that need live verification. |
 
 The live check resolves Panipat in Haryana and Chandigarh in Chandigarh, then sets departure to the next whole UTC hour plus two hours. Normally it makes two geocoding calls, one route request and two forecast batches. Transient GET retries may add requests. No key means SKIPPED before any provider call. FAIL or INCOMPLETE sets exit code 1. See [credentials, usage limits and attribution](API_VALIDATION.md). Neither command needs a running server.
@@ -59,7 +59,7 @@ The optional `clock` function returns UTC epoch seconds. Options can also supply
 
 [Open-Meteo weather](https://open-meteo.com/en/docs) and [air quality](https://open-meteo.com/en/docs/air-quality-api) accept comma-separated coordinate pairs and return a list for batches. The [provider release notes](https://github.com/open-meteo/open-meteo/releases) describe JSON location IDs with zero omitted. When IDs appear, reorder by ID and reject missing or duplicate positions. For ID-free lists, preserve request order. This fallback cannot detect provider reordering. Keep grid coordinates separate from the original requests, since two points may share one grid cell.
 
-Phase 1 checks units, zero UTC offset, 72 hourly timestamps from midnight, batch size, consistent start times and array lengths. Malformed batches fail validation. The adapter keys each series by checkpoint ID and records provider and retrieval time. No model issue time is assumed.
+The forecast adapter checks units, zero UTC offset, 72 hourly timestamps from midnight, batch size, consistent start times and array lengths. Malformed batches fail validation. The adapter keys each series by checkpoint ID and records provider and retrieval time. No model issue time is assumed.
 
 Binary search finds the first hour at or after arrival. Use exact visibility on an exact match. Otherwise take the lower of the two immediately surrounding values only if both exist and the interval is one hour. Zero meters is valid. A null value means unknown. An out-of-range arrival or a gap gives unavailable. Never substitute humidity for visibility. Additional context and regional air quality use the nearest hour, preferring the earlier hour on ties. Missing values stay null.
 
@@ -97,7 +97,7 @@ Vitest exercises geometry, step coverage, midnight, missing intervals, ranking t
 
 Spacing, step tolerance, lower-of-two alignment and ranking are prototype heuristics. They have no empirical road-safety calibration. Grid forecasts can miss localized fog and rapidly changing conditions. Three calendar days can end before a late arrival. Coverage measures sampled availability only.
 
-## Recorded validation on 18 December 2026
+## Historical validation on 18 December 2026
 
 The live Panipat–Chandigarh run returned 161.0 km, approximately 122 minutes and eight checkpoints using provider step timing. All five windows had full visibility coverage. At 13:00 UTC the minimum was 6100 m. At 11:00 and 12:00 UTC the minimum was 6320 m and the weighted mean was 6777.1 m. The closer 12:00 window ranked first. These were model forecasts for that run.
 

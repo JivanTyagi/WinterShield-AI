@@ -1,39 +1,59 @@
-# Update the existing AWS and Netlify deployment
+# Redeploy from macOS
 
-Phase 7 is a local candidate for the existing site. These steps are manual. Use an authorized non-root role in CloudShell. Do not create a second stack, copy credentials into deployment parameters, or deploy a source ZIP to Netlify.
+This is the manual update path for the **existing** Stockholm backend and [Netlify site](https://wintershield-ai.netlify.app/). Use Terminal with zsh, AWS CLI v2 and AWS SAM CLI. CloudShell is unavailable. A documentation-only GitHub release requires no infrastructure changes. A connected Netlify project may rebuild on push, so check its production branch and deploy settings first.
 
-## 1. Prepare source locally
+## 1. Check local tools and identity
 
-In the project root with Node 22.16 or compatible Node 22, npm 10 and Python 3, run
+From the repository root, verify the tools. The release workstation has AWS CLI 2.44.5 and SAM CLI 1.175.0. Use a compatible Node 22 installation with npm 10 and make.
 
-```sh
-npm ci
-npm test
-npm run build
-python3 infrastructure/source-zip.py
-unzip -l wintershield-source.zip
+```zsh
+node --version
+npm --version
+aws --version
+sam --version
+make --version
+export AWS_REGION=eu-north-1 AWS_DEFAULT_REGION=eu-north-1 AWS_PAGER=""
 ```
 
-Review the file list. The archive contains source, tests, infrastructure and manifests. Local dotenv files, SAM configuration, AWS credentials and node_modules must stay out. Record the existing Netlify production URL and the current successful deploy in Netlify. Verify the existing AWS stack name in CloudFormation in Stockholm. Confirm the intended change with the owner before proceeding.
+Use the existing authorized **non-root** AWS CLI session. If using a named profile, select it in this shell. For an IAM Identity Center profile that needs renewal, run the login command as well.
 
-## 2. Build in AWS CloudShell
+```zsh
+read 'AWS_PROFILE?Existing CLI profile name: '
+export AWS_PROFILE
+aws sso login --profile "$AWS_PROFILE"
+```
 
-Use Actions → Upload file to upload wintershield-source.zip. Run the commands in a fresh shell. Enter the actual existing stack name when asked. The template uses a default stage and exact HTTPS origin with no path or trailing slash.
+Skip that block if your current session already supplies the intended role. Verify identity privately against the intended account and role. Stop if the identity is root, unexpected or unauthorized. Keep the output private. Never create permanent access keys for deployment.
 
-```sh
-export AWS_DEFAULT_REGION=eu-north-1 AWS_REGION=eu-north-1
-read -r -p "Existing CloudFormation stack name: " STACK
+```zsh
+aws sts get-caller-identity --query Arn --output text
+read 'STACK?Existing CloudFormation stack name: '
 export STACK
 aws cloudformation describe-stacks --stack-name "$STACK" --query 'Stacks[0].StackStatus' --output text
-export API_BASE_URL=$(aws cloudformation describe-stacks --stack-name "$STACK" --query "Stacks[0].Outputs[?OutputKey=='ApiBaseUrl'].OutputValue" --output text)
-export ALLOWED_ORIGIN=$(aws cloudformation describe-stacks --stack-name "$STACK" --query "Stacks[0].Parameters[?ParameterKey=='AllowedOrigin'].ParameterValue" --output text)
-printf 'API %s\nSite %s\n' "$API_BASE_URL" "$ALLOWED_ORIGIN"
-export WORK=$(mktemp -d /tmp/wintershield.XXXXXX)
-cd "$WORK"
-unzip -q "$HOME/wintershield-source.zip"
-node --version
-sam --version
-npm ci --no-fund --no-audit
+```
+
+Stop on any error. Confirm the existing stack is stable. Do not start a new stack to get around an access error.
+
+## 2. Verify the existing origin and settings
+
+```zsh
+stack_output() {
+  aws cloudformation describe-stacks --stack-name "$STACK" \
+    --query "Stacks[0].Outputs[?OutputKey=='$1'].OutputValue" --output text
+}
+API_BASE_URL=$(stack_output ApiBaseUrl)
+SITE=https://wintershield-ai.netlify.app
+ALLOWED_ORIGIN=$(aws cloudformation describe-stacks --stack-name "$STACK" \
+  --query "Stacks[0].Parameters[?ParameterKey=='AllowedOrigin'].ParameterValue" --output text)
+[[ "$ALLOWED_ORIGIN" == "$SITE" ]] && echo "Origin matches" || echo "STOP and review AllowedOrigin"
+```
+
+Inspect the public API origin privately. It must match the existing API Gateway HTTPS output without a trailing slash or /api suffix. Keep the exact Netlify origin above. If the check fails, reconcile it before releasing. Review the current stack parameters against your local SAM configuration. Never put secret values in template parameters or SAM configuration. See [AWS controls](AWS_DEPLOYMENT.md) for the parameter list.
+
+## 3. Build and verify locally
+
+```zsh
+npm ci
 npm test
 npm run sam:stage
 sam validate --lint --template-file infrastructure/template.yaml
@@ -41,61 +61,62 @@ npm run sam:build
 npm run sam:verify
 ```
 
-Stop if the stack is missing, unstable or unexpected, if a command fails, if the API output is missing, or if AllowedOrigin differs from the public Netlify origin. Verify any intentional origin change separately. The Lambda build stages the nested backend with the workspace lockfile. Its smoke test uses a synthetic HTTP API v2 health request.
+The stage task gathers backend source and workspace manifests. The Makefile installs locked Linux production dependencies, including hoisted dependencies. The verification script exercises an HTTP API v2 health event with mock AWS clients. Docker and source ZIP uploads are unnecessary. Stop if any command fails.
 
-## 3. Review and update AWS
+## 4. Review a backend update
 
-In CloudFormation → current stack → Parameters, check the existing model ID, SSM **names**, daily limits and reserved concurrency. Do not reveal parameter values from Parameter Store. Reuse the current non-secret CloudFormation settings exactly. Gemini stays primary. The template keeps Bedrock disabled in this mode.
+Only run this step for an approved backend or infrastructure change. [SAM deploy](https://docs.aws.amazon.com/serverless-application-model/latest/developerguide/sam-cli-command-reference-sam-deploy.html) can upload artifacts and create a change set even before final confirmation.
 
-```sh
-sam deploy --guided --template-file .aws-sam/build/template.yaml \
-  --stack-name "$STACK" --region "$AWS_REGION" \
-  --config-file "$WORK/samconfig.toml" --confirm-changeset
+For an existing reviewed root samconfig.toml with the correct default deployment settings, run
+
+```zsh
+sam deploy --template-file .aws-sam/build/template.yaml \
+  --config-file "$PWD/samconfig.toml" --config-env default \
+  --stack-name "$STACK" --region "$AWS_REGION" --confirm-changeset
 ```
 
-Review the [SAM deploy prompts](https://docs.aws.amazon.com/serverless-application-model/latest/developerguide/sam-cli-command-reference-sam-deploy.html). Confirm the same account, region and stack. Preserve AllowedOrigin, GeminiModel, AIProvider, ORSParameterName, GeminiParameterName, OptionalBedrockModelId, ReservedConcurrency, DailyAnalysisLimit and DailyAILimit. Keep rollback enabled and approve IAM changes only after reviewing the scoped policy. Acknowledge the public endpoints only if that exposure is intended. Cancel if SAM proposes a new stack, table replacement, expanded permissions or other unexpected changes. After a successful update, recheck the stack outputs.
+If the file is absent or its settings need correction, use the guided alternative **instead**.
 
-```sh
-export API_BASE_URL=$(aws cloudformation describe-stacks --stack-name "$STACK" --query "Stacks[0].Outputs[?OutputKey=='ApiBaseUrl'].OutputValue" --output text)
+```zsh
+sam deploy --guided --template-file .aws-sam/build/template.yaml \
+  --config-file "$PWD/samconfig.toml" --stack-name "$STACK" \
+  --region "$AWS_REGION" --confirm-changeset
+```
+
+Keep the existing stack, artifact location, region, model, SecureString **names**, limits and concurrency settings. Choose gemini and the exact Netlify origin. Leave rollback enabled. Review public route exposure and the IAM role before accepting the capability prompt. Reject unexpected stack creation, resource replacements, new permissions or table deletion. Save only reviewed non-secret settings locally. After confirmation, wait for successful completion.
+
+```zsh
+API_BASE_URL=$(stack_output ApiBaseUrl)
 curl -fsS "$API_BASE_URL/api/health"
 curl -i -X OPTIONS "$API_BASE_URL/api/trips/analyze" \
-  -H "Origin: $ALLOWED_ORIGIN" -H "Access-Control-Request-Method: POST" \
+  -H "Origin: $SITE" -H "Access-Control-Request-Method: POST" \
   -H "Access-Control-Request-Headers: content-type"
 ```
 
-Expect a healthy response and the exact allowed site origin on preflight. Deploy the backend first because the updated UI reads new briefing fields.
+Expect a healthy JSON response and a successful preflight allowing the exact production site, POST and Content-Type.
 
-## 4. Build and publish to the existing Netlify site
+## 5. Publish the static site only when needed
 
-In the same CloudShell session, verify the API origin is the actual public API Gateway URL. The build embeds only this public value. The client appends /api.
+Build from the same terminal after confirming the production API origin. This block refuses missing or malformed origins.
 
-```sh
-VITE_API_BASE_URL="$API_BASE_URL" npm run build
-grep -Fl "$API_BASE_URL" frontend/dist/assets/*.js
-(cd frontend/dist && zip -qr "$WORK/wintershield-site.zip" .)
-unzip -l wintershield-site.zip
-echo "$WORK/wintershield-site.zip"
+```zsh
+node -e 'const u=new URL(process.argv[1]); if(u.protocol!=="https:" || u.origin!==process.argv[1]) process.exit(1)' "$API_BASE_URL" &&
+  VITE_API_BASE_URL="$API_BASE_URL" npm run build &&
+  grep -Fl "$API_BASE_URL" frontend/dist/assets/*.js &&
+  open frontend/dist
 ```
 
-Download the site ZIP using CloudShell Actions → Download file and the printed absolute path. On the Mac, extract it into a fresh directory.
+For a [manual Netlify deploy](https://docs.netlify.com/deploy/create-deploys/), open the existing site's Deploys page. Confirm the site name and record the previous successful deploy. Drag the **frontend/dist directory** containing index.html and assets to the existing site's deployment area. Never upload the repository, the backend or an old ZIP.
 
-```sh
-SITE_DIR=$(mktemp -d)
-unzip -q "$HOME/Downloads/wintershield-site.zip" -d "$SITE_DIR"
-test -f "$SITE_DIR/index.html" && open "$SITE_DIR"
+For an existing Git-connected project, retain its deployment controls instead. Use the repository root, build command npm run build, publish directory frontend/dist and public VITE_API_BASE_URL. Check its production branch before pushing. No provider keys belong in Netlify.
+
+## 6. Verify or recover
+
+Open the public site on desktop and mobile. Check the network origin, city search, report, checkpoint selection, departure switching and assistant source labels. Only if live verification is approved, run
+
+```zsh
+npm run validate:deployment -- "$API_BASE_URL" "$SITE"
+aws logs tail "/aws/lambda/$(stack_output BackendFunctionName)" --since 10m --format short
 ```
 
-Open the existing project in Netlify → Deploys. For a [manual Netlify deploy](https://docs.netlify.com/deploy/create-deploys/), drag the extracted directory containing index.html and assets into that project's manual deploy area. Verify the project name before dropping it. If the existing project uses a Git build instead, keep its release controls. Use repository root as base, npm run build as build command, frontend/dist as publish directory and VITE_API_BASE_URL as the only required public variable. Git push may trigger a connected deploy.
-
-## 5. Verify and recover
-
-Check the production URL on mobile and desktop. Verify a real report, selected window, briefing source and regional AQI. Ask the Panipat and Delhi questions from the [demo](DEMO_SCRIPT.md). Confirm no requests use localhost and no old recommendation appears after a time passes.
-
-Only if a live smoke run is needed, the following uses one new route, forecast requests and up to two AI endpoint requests. It consumes provider and daily quotas.
-
-```sh
-npm run validate:deployment -- "$API_BASE_URL" "$ALLOWED_ORIGIN"
-aws logs tail "/aws/lambda/$STACK-backend" --since 10m --format short
-```
-
-For a frontend regression, republish the previously recorded successful Netlify deploy. For a backend regression, review CloudFormation events, allow rollback to finish and rebuild the previous known-good revision against the same stack settings if needed. Never delete the stack to roll back code. For shutdown, remove the correct Netlify project instead of Amplify, then follow the AWS resource review in the [original AWS guide](AWS_DEPLOYMENT.md#shutdown-after-judging).
+The smoke test uses a real route, forecast requests and up to two AI requests. Keep logs private. If a frontend regression appears, republish the prior successful Netlify deploy. For backend failures inspect CloudFormation events, allow rollback to finish and rebuild the last verified revision if needed. Never delete the stack to revert code.

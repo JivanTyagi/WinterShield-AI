@@ -1,6 +1,6 @@
 # WinterShield AI · 2 minute 50 second demo
 
-Before recording, verify which revision is on Netlify. Show Phase 7 features only after release or label the local build clearly. Prepare a recent report with at least two future windows. Open the matching AWS stack's CloudFormation Resources tab and a sanitized CloudWatch request record. Hide identifiers, URLs with trip IDs, account details and notifications. Never open parameter values or environment files on camera.
+Before recording, verify the revision on the [live site](https://wintershield-ai.netlify.app/). Show Phase 7 features only after release or label the local build clearly. Prepare a recent report with at least two future windows. Open the matching AWS stack's CloudFormation Resources tab and a sanitized CloudWatch request record. Hide identifiers, URLs with trip IDs, account details and notifications. Never open parameter values or environment files on camera.
 
 | Time | Show | Say |
 | --- | --- | --- |
