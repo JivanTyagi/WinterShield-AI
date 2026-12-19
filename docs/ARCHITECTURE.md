@@ -51,7 +51,7 @@ The [frontend guide](FRONTEND.md) describes how a single journey response drives
 
 ## Phase 5 optional assistant
 
-[Agentic AI](AGENTIC_AI.md) uses LangGraph.js to bound read-only tools over one saved report. Bedrock Converse runs on demand. Gemini requires explicit opt-in. Both AI endpoints can return a labelled deterministic report summary.
+[Agentic AI](AGENTIC_AI.md) uses LangGraph.js to bound read-only tools over one saved report. The local configuration explicitly selects Gemini as primary. Bedrock Converse remains available by switching AI_PROVIDER back to bedrock. Both AI endpoints can return a labelled deterministic report summary.
 
 ## Later phases
 

@@ -2,7 +2,8 @@ import { bedrock } from "./bedrock.provider.js";
 import { gemini } from "./gemini.provider.js";
 
 export function providersFor(config) {
-  if (!config.enabled) return [];
+  if (config.primary === "gemini") return config.geminiReady ? [gemini(config)] : [];
+  if (config.primary !== "bedrock") return [];
   return [bedrock(config), ...(config.fallback ? [gemini(config)] : [])];
 }
 

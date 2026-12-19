@@ -143,8 +143,10 @@ Use backend/.env locally. The example file contains placeholders only. Restart a
 | AIR_QUALITY_CACHE_TTL_SECONDS | 900 | Regional forecast batch. |
 | ROUTE_CACHE_TTL_SECONDS | 86400 | Optional route cache lifetime. |
 | ROUTE_CACHE_ENABLED | false | Enable only after checking usage permission. |
-| AWS_REGION, BEDROCK_MODEL_ID, GEMINI_API_KEY | empty | Reserved for later phases. |
-| AI_PROVIDER | bedrock | Reserved. The current API does not use an LLM. |
+| AWS_REGION, BEDROCK_MODEL_ID | eu-north-1, amazon.nova-lite-v1:0 | Used only with Bedrock. |
+| GEMINI_API_KEY, GEMINI_MODEL | empty | Both required to use Gemini. |
+| AI_PROVIDER | gemini in example | Select gemini or bedrock. Unset defaults to bedrock. |
+| AI_FALLBACK_ENABLED | false | Permit Gemini after eligible Bedrock failures only. |
 
 ## Request safeguards and logs
 
