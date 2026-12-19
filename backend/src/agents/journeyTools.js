@@ -1,5 +1,9 @@
 import { z } from "zod";
 
+export function availableWindow(report, now) {
+  return report.rankedAlternatives.find(w => Date.parse(w.departureTimestamp) > now) ?? null;
+}
+
 const timestamp = z.iso.datetime();
 const definitions = {
   get_trip_summary: ["Selected and preferred forecasts and route totals", z.strictObject({})],
@@ -7,7 +11,9 @@ const definitions = {
     z.strictObject({ departures: z.array(timestamp).min(1).max(5).optional() })],
   get_checkpoint_forecast: ["Forecast at a checkpoint ID such as cp-0. Defaults to active departure.",
     z.strictObject({ checkpointId: z.string().max(32), departureTimestamp: timestamp.optional() })],
-  get_data_status: ["Sources, missing values, retrieval and expiry times, ETA method and limitations", z.strictObject({})],
+  get_data_status: ["Sources, missing values, regional US AQI by checkpoint and limitations", z.strictObject({
+    departureTimestamp: timestamp.optional(),
+  })],
 };
 
 export const specs = Object.entries(definitions).map(([name, [description, validator]]) => {
@@ -25,7 +31,8 @@ export const ist = value => new Date(value).toLocaleString("en-IN", {
 }) + " IST";
 const reading = (n, unit = "") => n == null ? "unavailable" : n + unit;
 
-export function journeyTools({ report: r, expiresAt }, active) {
+export function journeyTools({ report: r, expiresAt }, active, now = Date.now()) {
+  const preferred = availableWindow(r, now);
   const windows = r.departureAlternatives;
   const supported = windows.map(w => w.departureTimestamp);
   const missing = { id: "unsupported", supported, label: "Run a new analysis for that departure. Supported windows include " + supported.map(ist).join(", ") + "." };
@@ -34,9 +41,10 @@ export function journeyTools({ report: r, expiresAt }, active) {
     const { departureTimestamp, minimumVisibilityMeters, distanceWeightedAverageVisibilityMeters,
       coveragePercent, rankingReasons, worstVisibilityCheckpointId, completenessStatus } = w;
     return { departureTimestamp, minimumVisibilityMeters, distanceWeightedAverageVisibilityMeters,
-      coveragePercent, rankingReasons, worstVisibilityCheckpointId, completenessStatus, rank: rank || null,
-      label: ist(departureTimestamp) + " · minimum visibility " + reading(minimumVisibilityMeters, " m") +
-        " · coverage " + coveragePercent + "%" + (rank ? " · rank " + rank : " · unranked") };
+      coveragePercent, rankingReasons, worstVisibilityCheckpointId, completenessStatus,
+      elapsed: Date.parse(departureTimestamp) <= now, rank: rank || null,
+      label: (Date.parse(departureTimestamp) <= now ? "Past · " : "") + ist(departureTimestamp) + " · minimum visibility " + reading(minimumVisibilityMeters, " m") +
+        " · coverage " + Number(coveragePercent.toFixed(1)) + "%" + (rank ? " · rank " + rank : " · unranked") };
   }
   const points = active.checkpointForecasts;
   const noAir = points.filter(p => p.airQuality?.usAqi == null).map(p => p.checkpointId);
@@ -45,13 +53,13 @@ export function journeyTools({ report: r, expiresAt }, active) {
     distanceMeters: r.route.distanceMeters, durationSeconds: r.route.durationSeconds,
     checkpointCount: points.length, checkpointIds: points.map(p => p.checkpointId),
     requestedDeparture: r.requestedDeparture, active: metrics(active), supported,
-    preferred: r.preferredWindow ? metrics(r.preferredWindow) : null,
+    preferred: preferred ? metrics(preferred) : null,
     regionalUsAqiCount: points.length - noAir.length, label: metrics(active).label,
   };
   const worst = summary.checkpointIds.indexOf(active.worstVisibilityCheckpointId);
-  summary.label += " · " + Number((r.route.distanceMeters / 1000).toFixed(2)) + " km · " + Math.round(r.route.durationSeconds / 60) + " min";
+  summary.routeLabel = Number((r.route.distanceMeters / 1000).toFixed(2)) + " km · " + Math.round(r.route.durationSeconds / 60) + " min";
   if (worst >= 0) summary.label += " · lowest at checkpoint " + (worst + 1);
-  if (summary.preferred) summary.label += ". Preferred " + summary.preferred.label;
+  if (summary.preferred) summary.comparisonLabel = summary.label + ". Best remaining " + summary.preferred.label;
   const status = {
     id: "status", sources: Object.fromEntries(Object.entries(r.dataSources).map(([k, v]) =>
       [k, { provider: v.provider, retrievedAt: v.retrievedAt }])),
@@ -65,7 +73,18 @@ export function journeyTools({ report: r, expiresAt }, active) {
     const args = authorize(call);
     switch (call.name) {
       case "get_trip_summary": return summary;
-      case "get_data_status": return status;
+      case "get_data_status": {
+        const w = args.departureTimestamp ? windows.find(x => x.departureTimestamp === args.departureTimestamp) : active;
+        if (!w) return missing;
+        const readings = w.checkpointForecasts.map((p, index) => ({
+          checkpoint: index + 1, usAqi: p.airQuality?.usAqi ?? null,
+        }));
+        if (args.departureTimestamp) return {
+          id: "aqi-" + windows.indexOf(w), departureTimestamp: w.departureTimestamp, readings,
+          label: readings.map(p => "Checkpoint " + p.checkpoint + " · " + reading(p.usAqi)).join(" / "),
+        };
+        return { ...status, departureTimestamp: w.departureTimestamp, readings };
+      }
       case "compare_departure_windows": {
         const times = args.departures || supported;
         if (times.some(t => !supported.includes(t))) return missing;

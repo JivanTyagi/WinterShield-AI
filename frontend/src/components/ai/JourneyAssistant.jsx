@@ -10,12 +10,33 @@ const suggestions = [
   "What if I leave an hour later?", "Is any forecast information missing?", "What about regional US AQI?",
 ];
 
+function Briefing({ result }) {
+  const info = result.sections;
+  const difference = info.differenceMeters;
+  const change = difference == null ? "Comparison unavailable" :
+    difference === 0 ? "Same minimum" : Math.abs(difference) + (difference > 0 ? " m higher" : " m lower");
+  return <>
+    <p><b>{info.route}</b></p>
+    {result.explanation && <p>{result.explanation}</p>}
+    <dl className="brief-facts">
+      <div><dt>Selected departure</dt><dd>{info.selected}</dd></div>
+      <div><dt>Most favourable remaining visibility</dt><dd>{info.best}</dd></div>
+      <div><dt>Minimum visibility vs selected</dt><dd>{change}</dd></div>
+      <div><dt>Lowest forecast visibility</dt><dd>{info.lowest}</dd></div>
+    </dl>
+    <p>{info.coverage}</p>
+    <small>Model forecasts can miss local changes. Travel times exclude live traffic.</small>
+  </>;
+}
+
 function ResponseCard({ result }) {
   return <article className="reply">
-    <strong>{sources[result.provider]} · {stamp(result.activeDepartureTimestamp)} IST</strong>
-    <p>{result.summary || result.answer}</p>
-    <ul>{result.evidence.map(e => <li key={e.id}>{e.label}</li>)}</ul>
-    {!!result.toolsUsed.length && <small>Tools used · {result.toolsUsed.join(", ")}</small>}
+    <strong>{result.answer && result.provider === "deterministic-fallback" ? "Journey assistant · no AI" : sources[result.provider]} · {stamp(result.activeDepartureTimestamp)} IST</strong>
+    {result.sections ? <Briefing result={result}/> : <>
+      <p>{result.summary || result.answer}</p>
+      {!!result.evidence.length && <ul>{result.evidence.map(e => <li key={e.id}>{e.label}</li>)}</ul>}
+    </>}
+    {!!result.toolsUsed.length && <p className="small">Tools used · {result.toolsUsed.join(", ")}</p>}
     <details><summary>Forecast limitations</summary>{result.limitations.map(line => <p key={line}>{line}</p>)}</details>
   </article>;
 }

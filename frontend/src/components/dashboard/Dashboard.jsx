@@ -16,6 +16,18 @@ function Metric({ icon, label, value }) {
 export default function Dashboard({ data, snapshot, edit }) {
   const [departure, setDeparture] = useState(data.requestedDeparture);
   const [selected, setSelected] = useState(0);
+  const [now, setNow] = useState(Date.now);
+  const next = data.departureAlternatives.map(w => Date.parse(w.departureTimestamp)).find(t => t > now);
+  useEffect(() => {
+    if (!next) return;
+    const refresh = () => setNow(Date.now());
+    const timer = setTimeout(refresh, Math.max(0, next - Date.now() + 20));
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, [next, now]);
   const heading = useRef(null);
   useEffect(() => { heading.current.focus(); window.scrollTo(0, 0); }, []);
   const active = data.departureAlternatives.find(w => w.departureTimestamp === departure);
@@ -48,10 +60,10 @@ export default function Dashboard({ data, snapshot, edit }) {
     </p>}
     <div className="duo">
       <RouteMap {...props} geometry={data.route.geometry}/>
-      <Comparison report={data} departure={departure} choose={setDeparture}/>
+      <Comparison now={now} report={data} departure={departure} choose={setDeparture}/>
     </div>
     <Suspense fallback={<p role="status">Loading forecast charts…</p>}><Charts {...props}/></Suspense>
-    <JourneyAssistant key={data.tripId + departure} tripId={data.tripId} departure={departure}/>
+    <JourneyAssistant key={data.tripId + departure + next} tripId={data.tripId} departure={departure}/>
     <Timeline {...props}/>
     <Sources report={data} active={active}/>
   </div>;

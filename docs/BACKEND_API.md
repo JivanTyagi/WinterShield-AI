@@ -181,3 +181,7 @@ These endpoints require the private UUID returned by analysis. Both use JSON, no
 Either body accepts `activeDepartureTimestamp` copied exactly from an existing alternative in UTC. Omit it to use the requested window. History entries contain only `role` (user or assistant) and `content` (up to 1,500 characters). Default limits are eight entries and 1,000 characters for a new message. Unknown fields, other roles and unanalysed active departures return 400. Invalid UUIDs return 400. Missing or expired snapshots return 404.
 
 On HTTP 200, `success` is true. `data` includes tripId, activeDepartureTimestamp, generatedAt, provider, model, evidence, limitations and toolsUsed. Briefings include summary. Chat includes answer and suggestedQuestions. Inspect provider to distinguish bedrock, gemini and deterministic-fallback. A deterministic response has a null model. Both routes share four requests per address per rate window by default. HTTP 429 includes Retry-After. See [AI setup and limitations](AGENTIC_AI.md).
+
+## Phase 7 additions
+
+Insight data includes sections with route, selected, best, differenceMeters, lowest and coverage. Missing differences are null. Accepted model prose is also available in explanation. Existing summary and chat answer fields remain. Direct data lookups and scope redirects use deterministic-fallback with a null model. A redirect can have an empty evidence list. HTTP 409 WINDOW_ELAPSED asks the client to retry if the comparison changed during generation.

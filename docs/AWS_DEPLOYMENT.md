@@ -1,4 +1,6 @@
-# WinterShield AI on AWS
+# Original Phase 6 AWS and optional Amplify setup
+
+**Existing deployment uses Netlify.** Follow [Update the existing AWS and Netlify deployment](REDEPLOY.md) for Phase 7. The Amplify steps below are a historical alternative. Do not apply the placeholder origin to the existing stack.
 
 Phase 6 prepares a public demo in **Europe (Stockholm), eu-north-1**. The commands below are for the project owner. Only the deploy and console steps create cloud resources. Local preparation does not verify your account, credits, permissions or live services.
 

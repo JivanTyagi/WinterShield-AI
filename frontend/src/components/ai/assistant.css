@@ -16,3 +16,8 @@
 .question{text-align:right;font-weight:600}
 .assistant [role=alert]{color:#993d10}
 @media(max-width:520px){.assistant form{flex-direction:column}.assistant .primary{width:100%;justify-content:center}}
+.brief-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0}
+.brief-facts div{border:1px solid var(--line);border-radius:10px;background:#f5faff;padding:12px}
+.brief-facts dt{font-size:13px;color:#075985;font-weight:650}
+.brief-facts dd{margin:3px 0 0;font-size:15px;font-variant-numeric:tabular-nums}
+@media(max-width:680px){.brief-facts{grid-template-columns:minmax(0,1fr)}}

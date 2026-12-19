@@ -55,7 +55,7 @@ The [frontend guide](FRONTEND.md) describes how a single journey response drives
 
 ## Phase 6 serverless preparation
 
-Amplify hosts the static Vite build. HTTP API v2 maps the six REST routes to a Node 22 Lambda handler backed by CodeGenie serverless-express. The same createApp factory serves local HTTP. Lambda loads SecureStrings through its IAM role and reuses the configured Express adapter. Storage defaults to memory locally. DynamoDB mode uses a trip table and a shared cache table with isolated daily quota keys. The [AWS deployment guide](AWS_DEPLOYMENT.md) explains the SAM template, CloudWatch logs, manual deployment and cleanup.
+Netlify hosts the static Vite build. See the [current redeployment guide](REDEPLOY.md). HTTP API v2 maps the six REST routes to a Node 22 Lambda handler backed by CodeGenie serverless-express. The same createApp factory serves local HTTP. Lambda loads SecureStrings through its IAM role and reuses the configured Express adapter. Storage defaults to memory locally. DynamoDB mode uses a trip table and a shared cache table with isolated daily quota keys. The [AWS deployment guide](AWS_DEPLOYMENT.md) explains the SAM template, CloudWatch logs, manual deployment and cleanup.
 
 ## Development credits
 

@@ -1,6 +1,14 @@
 # Journey briefing and assistant
 
-## Temporary Gemini primary
+## Phase 7 conversation and briefing
+
+The backend resolves city names against the two endpoints, checkpoint numbers against the actual checkpoint array and clock times against saved IST departures. A scoped redirect, regional US AQI lookup or relative departure comparison can be served directly. The deterministic-fallback source covers direct report answers and provider failures. Only actual tool executions are listed. Regional data status lookups can return the selected window’s individual US AQI values, including nulls.
+
+The model gets the current question and, for a follow-up, at most the relevant prior user question. Previous assistant prose is never evidence. Exact replay, mismatched checkpoint calls, unsupported citations and unsafe claims lead to a report-based response. English reference matching is heuristic. Ambiguous questions may need a more explicit city, checkpoint or IST time.
+
+Briefing sections come from saved metrics. The server selects the first still-future window in the original ranking. Cache keys include that choice and whether the selected window has elapsed. A boundary crossed during inference returns 409 WINDOW_ELAPSED. The dashboard marks past rows and refreshes its comparison locally. The visible summary remains available if no model is configured.
+
+## Gemini primary
 
 In the ignored `backend/.env`, set `AI_PROVIDER=gemini`, `AI_FALLBACK_ENABLED=false`, `GEMINI_MODEL` and `GEMINI_API_KEY`. Restart the backend. This sends the necessary journey facts, question and recent history to Google on explicit AI requests. The primary selection is independent of the fallback setting. Gemini mode never attempts Bedrock, including when credentials are missing or the model fails. The dashboard can still show a deterministic summary.
 
