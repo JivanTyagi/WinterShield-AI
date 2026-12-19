@@ -30,4 +30,4 @@ The [local release checks](../README.md#verification) include a regression for a
 
 The application uses regional forecasts and estimated travel times. It cannot observe a road, predict an accident or guarantee safety. Trip IDs are temporary access capabilities. The demo has no authenticated accounts. Forecasts can be missing or wrong, and qualitative AI explanations still need scrutiny.
 
-[Demo script](DEMO_SCRIPT.md) · [Screenshots, credits and AI development disclosure](../README.md) · [Provider attribution](API_VALIDATION.md#sources-and-attribution)
+[Judge walkthrough](DEMO.md) · [Screenshots, credits and AI development disclosure](../README.md) · [Provider attribution](API_VALIDATION.md#sources-and-attribution)

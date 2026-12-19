@@ -1,10 +1,14 @@
 # WinterShield AI
 
-## [Open the live demo ↗](https://wintershield-ai.netlify.app/)
+**[Try the live demo ↗](https://wintershield-ai.netlify.app/) · [Judge walkthrough](docs/DEMO.md)**
 
-**Compare winter visibility forecasts along a road journey in India.** Built for WeMakeDevs × AWS Winter Hacks 2026.
+WeMakeDevs × AWS Winter Hacks 2026 · Road travel in India
 
-A driver leaving Panipat at dawn needs to know how visibility could change **when they reach each stretch of road**. A forecast for the starting city alone misses both the route and the timing. WinterShield AI estimates checkpoint arrivals and compares up to five departure windows using the same road route.
+**Would leaving an hour later improve visibility on the way to Chandigarh?** A city forecast tells you what to expect in Panipat at departure. WinterShield AI checks the forecast along the driving route at each estimated arrival time, then compares up to five departures on that same route.
+
+[![Journey dashboard showing the driving route, checkpoint forecasts and departure comparison](docs/screenshots/report.png)](docs/screenshots/report.png)
+
+*Desktop report captured on 18 December 2026. Forecasts shown are historical.*
 
 [Quick demo](#quick-demo) · [Architecture](#architecture) · [Run locally](#run-locally) · [Verification](#verification) · [Hackathon submission](docs/HACKATHON_SUBMISSION.md)
 
@@ -19,15 +23,13 @@ Explore the [live site](https://wintershield-ai.netlify.app/) in about **80 seco
 | 40–60 s | Select a different departure in the comparison. | The route stays fixed while arrival times, visibility and regional US AQI update. Look for the lowest available visibility and any gaps. |
 | 60–80 s | Choose **Generate briefing** or ask **What about regional US AQI?** | Check the source label and evidence. When inference is unavailable, the saved report still works. |
 
-The public deployment uses Netlify and AWS with Gemini. This repository includes release-candidate updates. The exact deployed revision and live model responses have not been independently verified for this release.
+**Gemini is the active AI provider.** The optional Amazon Bedrock adapter is currently unavailable. The journey comparison works without AI. This repository includes release-candidate updates. The exact deployed revision and live model responses have not been independently verified for this release.
 
 ## Screenshots
 
-![Desktop planner with Indian city search, IST departure and flexibility controls](docs/screenshots/planner.png)
-
-| Desktop journey report | Mobile report |
+| [Desktop planner](docs/screenshots/planner.png) | [Mobile report](docs/screenshots/mobile.png) |
 | --- | --- |
-| [![Desktop map, comparison, charts and checkpoint table](docs/screenshots/report.png)](docs/screenshots/report.png) | [![Mobile checkpoint map and departure comparison](docs/screenshots/mobile.png)](docs/screenshots/mobile.png) |
+| ![City search and departure controls](docs/screenshots/planner.png) | <img src="docs/screenshots/mobile.png" width="120" alt="Mobile report with map and departure options"> |
 
 [See the mobile briefing with AI disabled](docs/screenshots/briefing-fixture.png). The planner and journey reports are historical browser captures from 18 December 2026. The briefing is labelled synthetic test data. These images do not describe current road conditions.
 
@@ -138,7 +140,7 @@ Use the [macOS AWS CLI and SAM CLI runbook](docs/REDEPLOY.md) to update the exis
 - [System architecture](docs/ARCHITECTURE.md) and [AWS controls and cleanup](docs/AWS_DEPLOYMENT.md)
 - [Journey engine](docs/JOURNEY_ENGINE.md), [forecast validation](docs/API_VALIDATION.md) and [REST API](docs/BACKEND_API.md)
 - [Frontend](docs/FRONTEND.md), [assistant](docs/AGENTIC_AI.md) and [public security review](docs/PHASE7_AUDIT.md)
-- [Hackathon submission](docs/HACKATHON_SUBMISSION.md) and [three-minute walkthrough](docs/DEMO_SCRIPT.md)
+- [Hackathon submission](docs/HACKATHON_SUBMISSION.md) and [judge walkthrough](docs/DEMO.md)
 
 ## Limits and responsible use
 
