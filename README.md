@@ -1,14 +1,16 @@
 # WinterShield AI
 
+[![Test and build](https://github.com/JivanTyagi/WinterShield-AI/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/JivanTyagi/WinterShield-AI/actions/workflows/ci.yml)
+
 **[Try the live demo ↗](https://wintershield-frontend.amplify.app/) · [Judge walkthrough](docs/DEMO.md)**
 
 WeMakeDevs × AWS Winter Hacks 2026 · Road travel in India
 
 **Would leaving an hour later improve visibility on the way to Chandigarh?** A city forecast tells you what to expect in Panipat at departure. WinterShield AI checks the forecast along the driving route at each estimated arrival time, then compares up to five departures on that same route.
 
-[![Journey dashboard showing the driving route, checkpoint forecasts and departure comparison](docs/screenshots/report.png)](docs/screenshots/report.png)
+[![Panipat to Chandigarh report showing the route, a checkpoint forecast and five departure options](docs/screenshots/report-overview.png)](docs/screenshots/report.png)
 
-*Desktop report captured on 18 December 2026. Forecasts shown are historical.*
+*Historical forecast captured on 18 December 2026.* [View the full desktop report](docs/screenshots/report.png)
 
 [Quick demo](#quick-demo) · [Architecture](#architecture) · [Run locally](#run-locally) · [Verification](#verification) · [Hackathon submission](docs/HACKATHON_SUBMISSION.md)
 
@@ -27,11 +29,26 @@ Explore the [live site](https://wintershield-frontend.amplify.app/) in about **8
 
 ## Screenshots
 
-| [Desktop planner](docs/screenshots/planner.png) | [Mobile report](docs/screenshots/mobile.png) |
-| --- | --- |
-| ![City search and departure controls](docs/screenshots/planner.png) | <img src="docs/screenshots/mobile.png" width="120" alt="Mobile report with map and departure options"> |
+### Desktop planner
 
-[See the mobile briefing with AI disabled](docs/screenshots/briefing-fixture.png). The planner and journey reports are historical browser captures from 18 December 2026. The briefing is labelled synthetic test data. These images do not describe current road conditions.
+![Journey planner with city search, IST departure time and two hours of flexibility](docs/screenshots/planner.png)
+
+### Mobile experience
+
+The desktop report shows the requested 8:30 PM departure. In the mobile report, selecting 6:30 PM updates the journey summary and checkpoint forecasts for the same route.
+
+<p align="center">
+  <img src="docs/screenshots/mobile-overview.png" width="375" alt="Journey overview for the 6:30 PM departure with eight checkpoints and full visibility coverage">
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/mobile-departures.png" width="375" alt="Five departure windows with the 6:30 PM option selected and the requested 8:30 PM option marked">
+  <img src="docs/screenshots/mobile-route.png" width="375" alt="Route map and forecast for checkpoint 4 at the estimated 7:19 PM arrival">
+</p>
+
+[View the full mobile report](docs/screenshots/mobile.png) · [See the AI-disabled briefing using synthetic test data](docs/screenshots/briefing-fixture.png)
+
+The planner and reports were captured on 18 December 2026. All times are IST. These historical forecasts do not describe current road conditions.
 
 ## Architecture
 
