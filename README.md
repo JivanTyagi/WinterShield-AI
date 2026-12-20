@@ -2,7 +2,7 @@
 
 [![Test and build](https://github.com/JivanTyagi/WinterShield-AI/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/JivanTyagi/WinterShield-AI/actions/workflows/ci.yml)
 
-**[Try the live demo ↗](https://wintershield-frontend.amplify.app/) · [Judge walkthrough](docs/DEMO.md)**
+**[Try the live demo ↗](https://wintershield-frontend.amplify.app/) · [Watch demo video ↗](https://youtu.be/UsM2H41-2TA) · [Judge walkthrough](docs/DEMO.md)**
 
 WeMakeDevs × AWS Winter Hacks 2026 · Road travel in India
 
@@ -12,7 +12,15 @@ WeMakeDevs × AWS Winter Hacks 2026 · Road travel in India
 
 *Historical forecast captured on 18 December 2026.* [View the full desktop report](docs/screenshots/report.png)
 
-[Quick demo](#quick-demo) · [Architecture](#architecture) · [Run locally](#run-locally) · [Verification](#verification) · [Hackathon submission](docs/HACKATHON_SUBMISSION.md)
+[Demo video](#demo-video) · [Quick demo](#quick-demo) · [Architecture](#architecture) · [Run locally](#run-locally) · [Verification](#verification) · [Hackathon submission](docs/HACKATHON_SUBMISSION.md)
+
+## Demo video
+
+Watch WinterShield AI in action: route-based weather forecasts, departure comparisons and AI-powered travel insights.
+
+[![Watch the WinterShield AI demo on YouTube](https://img.youtube.com/vi/UsM2H41-2TA/hqdefault.jpg)](https://youtu.be/UsM2H41-2TA)
+
+[Watch the full demo on YouTube ↗](https://youtu.be/UsM2H41-2TA)
 
 ## Quick demo
 
