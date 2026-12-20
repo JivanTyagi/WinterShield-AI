@@ -1,6 +1,6 @@
 # AWS backend and operational controls
 
-Use the [local macOS redeployment runbook](REDEPLOY.md) for the existing site. CloudShell is unavailable. Netlify hosts the frontend. The repository's amplify.yml and historical source archive helper are optional artifacts from earlier work and are outside the current release path.
+Follow the [macOS release runbook](REDEPLOY.md) for the existing Amplify app and `wintershield-ai` SAM stack in `eu-north-1`. CloudShell is also available following account verification. The static frontend is released separately by prebuilt ZIP. The optional Git build spec and the CloudShell source archive helper do not produce the manual upload.
 
 ## Backend resources
 
@@ -8,8 +8,8 @@ The [SAM template](../infrastructure/template.yaml) defines an HTTP API with six
 
 | Parameter | Update guidance |
 | --- | --- |
-| AllowedOrigin | Preserve the exact Netlify HTTPS origin without a trailing slash. The placeholder in the template must be overridden. |
-| AIProvider, GeminiModel | Keep gemini and the model ID already enabled for the service. |
+| AllowedOrigin | Set `https://wintershield-frontend.amplify.app` without a trailing slash. The placeholder in the template must be overridden. |
+| AIProvider, GeminiModel | Keep `gemini` and `gemini-3.5-flash-lite`. |
 | ORSParameterName, GeminiParameterName | Preserve the configured Systems Manager paths. Supply names only. |
 | OptionalBedrockModelId | Inactive under Gemini. The optional provider is currently unavailable. |
 | DailyAnalysisLimit, DailyAILimit | Template defaults are 100 analyses and 200 shared AI requests per UTC day. Preserve any deliberate overrides. |
@@ -27,7 +27,7 @@ DynamoDB stores compressed JSON with a [400 KB item limit](https://docs.aws.amaz
 
 These are optional, destructive operations for an authorized owner. Review dependencies and ownership before acting. A GitHub release does not require shutdown.
 
-1. Record project resources privately and confirm whether any snapshots must be retained. Removing Netlify hosting alone leaves the backend callable.
-2. Retire only the intended Netlify project when authorized. Review the specific CloudFormation stack and its resources before requesting deletion. Stack deletion can permanently remove the tables and logs.
+1. Record project resources privately and confirm whether any snapshots must be retained. Removing Amplify hosting alone leaves the backend callable.
+2. Retire only the intended Amplify app when authorized. Review the specific CloudFormation stack and its resources before requesting deletion. Stack deletion can permanently remove the tables and logs.
 3. Check for failed deletions and retained project tables, log groups, API routes and functions. Review the two parameter names and external credentials separately. Keep anything still used elsewhere.
 4. Inspect project-specific object prefixes and versions in the deployment bucket. Never delete a shared SAM bucket or unrelated resources. Check billing and provider usage after records settle.

@@ -4,7 +4,7 @@
 
 Follow the [root setup](../README.md#run-locally) and open http://localhost:5173. The only startup request is the backend health check. Select suggestions for both endpoints, set the departure and flexibility, then choose **Analyze Journey**. A new analysis can consume provider quota.
 
-Leave `VITE_API_BASE_URL` unset for the Vite proxy. For a separate backend, set it in `frontend/.env.local` to the public origin, such as `http://127.0.0.1:5000`, without an `/api` suffix. Allow the exact browser origin in the backend's `FRONTEND_ORIGINS`. Restart the servers after configuration changes and rebuild for production. Vite embeds public settings in the bundle. Keep all credentials in the backend. For Netlify, build with the HTTPS API Gateway origin. Follow the [manual deployment workflow](REDEPLOY.md).
+Leave `VITE_API_BASE_URL` unset for the Vite proxy. For a separate backend, set it in `frontend/.env.local` to the public origin, such as `http://127.0.0.1:5000`, without an `/api` suffix. Allow the exact browser origin in the backend's `FRONTEND_ORIGINS`. Restart the servers after configuration changes and rebuild for production. Vite embeds public settings in the bundle. Keep all credentials in the backend. For AWS Amplify Hosting, set `VITE_API_BASE_URL=https://7mh6eee05j.execute-api.eu-north-1.amazonaws.com` during the local build. Upload the contents of `frontend/dist` as a prebuilt ZIP. Changing a hosting variable alone cannot update the compiled JavaScript. Follow the [manual deployment workflow](REDEPLOY.md).
 
 ## React state and requests
 

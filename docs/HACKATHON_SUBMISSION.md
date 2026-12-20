@@ -1,6 +1,6 @@
 # WinterShield AI
 
-**WeMakeDevs × AWS Winter Hacks 2026** · Road journeys in India · [Live demo](https://wintershield-ai.netlify.app/)
+**WeMakeDevs × AWS Winter Hacks 2026** · Road journeys in India · [Live demo](https://wintershield-frontend.amplify.app/)
 
 ## The problem
 
@@ -20,9 +20,9 @@ LangGraph.js limits an assistant to four read-only tools bound to one saved trip
 
 ## AWS integration and deployment
 
-The existing React/Vite frontend runs on Netlify. In Stockholm, API Gateway HTTP API routes requests to an Express application on Lambda. DynamoDB stores compressed snapshots and forecast cache entries with expiry checks. Atomic counters enforce shared daily quotas. Systems Manager Parameter Store supplies SecureStrings through the execution role. CloudWatch records route patterns, status and timing. SAM and CloudFormation describe the infrastructure.
+The existing React/Vite frontend runs on AWS Amplify Hosting from a prebuilt ZIP. In Stockholm, API Gateway HTTP API routes requests to an Express application on Lambda. DynamoDB stores compressed snapshots and forecast cache entries with expiry checks. Atomic counters enforce shared daily quotas. Systems Manager Parameter Store supplies SecureStrings through the execution role. CloudWatch records route patterns, status and timing. SAM and CloudFormation describe the infrastructure.
 
-Gemini is the active generative provider. Amazon Bedrock is implemented but unavailable for this deployment. The site uses Netlify, not Amplify. The live revision may differ from this release candidate.
+Google Gemini (`gemini-3.5-flash-lite`) is the active provider. The optional Amazon Bedrock integration is implemented and currently unavailable due to AWS token throttling. See [deployment checks](API_VALIDATION.md#amplify-migration) for the evidence and its limits.
 
 ## Evidence and limits
 

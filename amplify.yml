@@ -1,3 +1,4 @@
+# Optional Git-connected Amplify build only. Manual prebuilt ZIP uploads skip this file.
 version: 1
 applications:
   - appRoot: frontend

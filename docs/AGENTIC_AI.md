@@ -10,13 +10,15 @@ Briefing sections come from saved metrics. The server selects the first still-fu
 
 ## Gemini primary
 
+Production uses Google Gemini with `GeminiModel=gemini-3.5-flash-lite` in SAM. For the same local model use `GEMINI_MODEL=gemini-3.5-flash-lite`. AWS token throttling currently prevents use of the optional Amazon Bedrock adapter. The [Amplify migration checks](API_VALIDATION.md#amplify-migration) are separate from the historical provider runs below.
+
 In the ignored `backend/.env`, set `AI_PROVIDER=gemini`, `AI_FALLBACK_ENABLED=false`, `GEMINI_MODEL` and `GEMINI_API_KEY`. Restart the backend. This sends the necessary journey facts, question and recent history to Google on explicit AI requests. The primary selection is independent of the fallback setting. Gemini mode never attempts Bedrock, including when credentials are missing or the model fails. The dashboard can still show a deterministic summary.
 
 Run `npm run validate:ai` to test a synthetic briefing and a bounded checkpoint tool conversation. This uses live inference and can incur charges. **Historical Phase 5 result.** On 19 December 2026 the Gemini briefing passed in 1,888 ms and the full check passed in 3,271 ms. The checkpoint tool returned the expected regional US AQI of 70 for the fixture. Bedrock was skipped. For the current test total, see [release verification](../README.md#verification).
 
 ## Optional Bedrock setup after access is restored
 
-Use Node 22.16 and the root lockfile. Run `npm ci` on a fresh clone. Keep any existing `backend/.env`. After account access is restored, change only `AI_PROVIDER` to `bedrock` and restart. An unset provider also defaults to Bedrock for backward compatibility. The preserved settings are
+Use Node 22.16 and the root lockfile. Run `npm ci` on a fresh clone. Keep any existing `backend/.env`. Once throttling is resolved and access is verified, change only `AI_PROVIDER` to `bedrock` and restart. An unset provider also defaults to Bedrock for backward compatibility. The preserved settings are
 
 ```dotenv
 AI_PROVIDER=bedrock

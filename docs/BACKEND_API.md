@@ -2,6 +2,10 @@
 
 Run `npm run dev` from the root. Use `http://127.0.0.1:5000` as the base URL or use the Vite proxy at `http://localhost:5173`. Send JSON with Content-Type application/json. Every Express response includes a server-generated X-Request-Id. No AWS credentials or client-side provider keys are required.
 
+## Production origin
+
+The public API base is `https://7mh6eee05j.execute-api.eu-north-1.amazonaws.com`. Append the paths below once. The `wintershield-ai` SAM stack in `eu-north-1` sets `AllowedOrigin=https://wintershield-frontend.amplify.app` for API Gateway and passes it to Express as `FRONTEND_ORIGINS`. The local multi-origin example below applies to development only. See [deployment checks](API_VALIDATION.md#amplify-migration).
+
 ## Request flow
 
 ```mermaid
@@ -144,7 +148,7 @@ Use backend/.env locally. The example file contains placeholders only. Restart a
 | ROUTE_CACHE_TTL_SECONDS | 86400 | Optional route cache lifetime. |
 | ROUTE_CACHE_ENABLED | false | Enable only after checking usage permission. |
 | AWS_REGION, BEDROCK_MODEL_ID | eu-north-1, amazon.nova-lite-v1:0 | Used only with Bedrock. |
-| GEMINI_API_KEY, GEMINI_MODEL | empty | Both required to use Gemini. |
+| GEMINI_API_KEY, GEMINI_MODEL | empty | Both required to use Gemini. Production model is `gemini-3.5-flash-lite`. |
 | AI_PROVIDER | gemini in example | Select gemini or bedrock. Unset defaults to bedrock. |
 | AI_FALLBACK_ENABLED | false | Permit Gemini after eligible Bedrock failures only. |
 

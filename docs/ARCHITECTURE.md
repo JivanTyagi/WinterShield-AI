@@ -51,11 +51,11 @@ The [frontend guide](FRONTEND.md) describes how a single journey response drives
 
 ## Phase 5 optional assistant
 
-[Agentic AI](AGENTIC_AI.md) uses LangGraph.js to bound read-only tools over one saved report. The local configuration explicitly selects Gemini as primary. The optional Bedrock Converse adapter requires restored provider access before use. Both AI endpoints can return a labelled deterministic report summary.
+[Agentic AI](AGENTIC_AI.md) uses LangGraph.js to bound read-only tools over one saved report. Production selects Google Gemini (`gemini-3.5-flash-lite`). The optional Bedrock Converse adapter is unavailable due to AWS token throttling. Both AI endpoints can return a labelled deterministic report summary.
 
 ## Serverless deployment
 
-Netlify hosts the static Vite build. See the [current redeployment guide](REDEPLOY.md). HTTP API v2 maps the six REST routes to a Node 22 Lambda handler backed by CodeGenie serverless-express. The same createApp factory serves local HTTP. Lambda loads SecureStrings through its IAM role and reuses the configured Express adapter. Storage defaults to memory locally. DynamoDB mode uses a trip table and a shared cache table with isolated daily quota keys. The [AWS deployment guide](AWS_DEPLOYMENT.md) explains the SAM template, CloudWatch logs, runtime controls and cleanup.
+AWS Amplify Hosting serves the manually uploaded static Vite build at [the production origin](https://wintershield-frontend.amplify.app). The browser calls the public API Gateway origin embedded at build time. SAM manages the separate `wintershield-ai` backend in `eu-north-1` and supplies the same single `AllowedOrigin` to API Gateway and Express. See the [current redeployment guide](REDEPLOY.md). HTTP API v2 maps the six REST routes to a Node 22 Lambda handler backed by CodeGenie serverless-express. The same createApp factory serves local HTTP. Lambda loads SecureStrings through its IAM role and reuses the configured Express adapter. Storage defaults to memory locally. DynamoDB mode uses a trip table and a shared cache table with isolated daily quota keys. The [AWS deployment guide](AWS_DEPLOYMENT.md) explains the SAM template, CloudWatch logs, runtime controls and cleanup.
 
 ## Development credits
 
@@ -103,4 +103,4 @@ The locations API uses the `X-Cache` response header. Status values are `hit` fo
 
 ### Provider review
 
-For this noncommercial MVP, temporary reuse follows the [Open-Meteo licence](https://open-meteo.com/en//license), [free API terms](https://open-meteo.com/en/terms), [GeoNames credits](https://www.geonames.org/export/) and [CAMS attribution requirements](https://open-meteo.com/en/docs/air-quality-api). See [provider credits](API_VALIDATION.md#sources-and-attribution). Route caching defaults to disabled because reuse permission was unclear in the [HeiGIT terms](https://account.heigit.org/info/tos) and [provider discussion](https://ask.openrouteservice.org/t/persistent-storage-and-commercial-reuse-of-directions-api-route-geometry/8057). Confirm permission before enabling it.
+For this noncommercial MVP, temporary reuse follows the [Open-Meteo licence](https://open-meteo.com/en/license), [free API terms](https://open-meteo.com/en/terms), [GeoNames credits](https://www.geonames.org/export/) and [CAMS attribution requirements](https://open-meteo.com/en/docs/air-quality-api). See [provider credits](API_VALIDATION.md#sources-and-attribution). Route caching defaults to disabled because reuse permission was unclear in the [HeiGIT terms](https://account.heigit.org/info/tos) and [provider discussion](https://ask.openrouteservice.org/t/persistent-storage-and-commercial-reuse-of-directions-api-route-geometry/8057). Confirm permission before enabling it.

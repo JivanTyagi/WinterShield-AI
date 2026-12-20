@@ -2,6 +2,19 @@
 
 Use `npm run test` for routine checks. Run `npm run validate:apis` from the repository root only when a live provider check is needed. It works without the development servers and reads `backend/.env`. Obtain a Standard key from the [HeiGIT dashboard via Signup](https://api.heigit.org/) for routing. Never paste the key into reports or commit the local file.
 
+## Amplify migration
+
+Public HTTP checks on 20 December 2026 used [Amplify](https://wintershield-frontend.amplify.app) and the [API Gateway health endpoint](https://7mh6eee05j.execute-api.eu-north-1.amazonaws.com/api/health). No routing, forecast or model calls were made in these checks.
+
+| Check | Observed result |
+| --- | --- |
+| Frontend | HTML, entry JavaScript and CSS returned HTTP 200. The bundle contained the expected API Gateway origin. |
+| Health with Amplify Origin | HTTP 200, WinterShield application response, `status: ok` and the exact Amplify CORS origin. |
+| Preflight for `POST /api/trips/analyze` | HTTP 204 with the Amplify origin, POST and Content-Type allowed. |
+| Same preflight from the previous Netlify origin | HTTP 204 without permission for that origin. HTTP status alone does not establish browser access. |
+
+The project owner separately confirmed a journey and Gemini reply on Amplify. The configured model is `gemini-3.5-flash-lite`. These checks do not establish the deployed commit, the live stack parameter values or Bedrock availability. See the [release procedure](REDEPLOY.md) to repeat them.
+
 ## How the check works
 
 A complete successful run normally sends five requests. Only the driving request uses the ORS key.

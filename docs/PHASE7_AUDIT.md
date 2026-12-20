@@ -1,5 +1,11 @@
 # Public security review
 
+## Amplify migration follow-up · 20 December 2026
+
+[Public HTTP checks](API_VALIDATION.md#amplify-migration) confirmed the Amplify assets, API health and single-origin browser policy for the tested requests. No live IAM or stack inspection was performed. The Phase 7 references to Netlify below describe the previous deployment.
+
+## Historical Phase 7 review
+
 **Scope** • Local release candidate, Git objects and index, generated assets, saved API collection, application code and infrastructure template. This review covers source and local build behaviour. Live IAM grants, Netlify settings, AWS configuration and provider accounts were outside scope.
 
 ## Release hygiene

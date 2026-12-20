@@ -1,18 +1,31 @@
-# Redeploy from macOS
+# Release the existing Amplify frontend and SAM backend
 
-This is the manual update path for the **existing** Stockholm backend and [Netlify site](https://wintershield-ai.netlify.app/). Use Terminal with zsh, AWS CLI v2 and AWS SAM CLI. CloudShell is unavailable. A documentation-only GitHub release requires no infrastructure changes. A connected Netlify project may rebuild on push, so check its production branch and deploy settings first.
+Use macOS Terminal with zsh from the repository root. AWS CloudShell is available after account verification for authorized AWS CLI work. The prompts below use zsh syntax, and the ZIP upload uses a local file. A documentation change needs no deployment.
 
-## 1. Check local tools and identity
+- **Frontend only** — use sections 1, 5 and 6. Run the read-only checks in section 6 before uploading and again afterwards.
+- **Backend or CORS change** — use sections 1–4 and 6. A frontend ZIP upload cannot change backend CORS. Skip deployment if the existing settings already match and no code changed.
 
-From the repository root, verify the tools. The release workstation has AWS CLI 2.44.5 and SAM CLI 1.175.0. Use a compatible Node 22 installation with npm 10 and make.
+## 1. Set public release values
 
 ```zsh
+export AWS_REGION=eu-north-1 AWS_DEFAULT_REGION=eu-north-1 AWS_PAGER=""
+STACK=wintershield-ai
+SITE=https://wintershield-frontend.amplify.app
+API_BASE_URL=https://7mh6eee05j.execute-api.eu-north-1.amazonaws.com
 node --version
 npm --version
+```
+
+Use Node 22 and npm 10. Both URLs are origins, without a trailing slash or `/api`. Run `npm ci` on a fresh checkout. Keep provider keys out of the shell commands, ZIP and frontend settings.
+
+## 2. Inspect the existing backend before a change
+
+Use AWS CLI v2, SAM CLI and make for backend work.
+
+```zsh
 aws --version
 sam --version
 make --version
-export AWS_REGION=eu-north-1 AWS_DEFAULT_REGION=eu-north-1 AWS_PAGER=""
 ```
 
 Use the existing authorized **non-root** AWS CLI session. If using a named profile, select it in this shell. For an IAM Identity Center profile that needs renewal, run the login command as well.
@@ -27,28 +40,25 @@ Skip that block if your current session already supplies the intended role. Veri
 
 ```zsh
 aws sts get-caller-identity --query Arn --output text
-read 'STACK?Existing CloudFormation stack name: '
-export STACK
 aws cloudformation describe-stacks --stack-name "$STACK" --query 'Stacks[0].StackStatus' --output text
 ```
 
 Stop on any error. Confirm the existing stack is stable. Do not start a new stack to get around an access error.
 
-## 2. Verify the existing origin and settings
+### Verify the existing origin and settings
 
 ```zsh
 stack_output() {
   aws cloudformation describe-stacks --stack-name "$STACK" \
     --query "Stacks[0].Outputs[?OutputKey=='$1'].OutputValue" --output text
 }
-API_BASE_URL=$(stack_output ApiBaseUrl)
-SITE=https://wintershield-ai.netlify.app
+[[ "$(stack_output ApiBaseUrl)" == "$API_BASE_URL" ]] && echo "API matches" || echo "STOP and review API"
 ALLOWED_ORIGIN=$(aws cloudformation describe-stacks --stack-name "$STACK" \
   --query "Stacks[0].Parameters[?ParameterKey=='AllowedOrigin'].ParameterValue" --output text)
 [[ "$ALLOWED_ORIGIN" == "$SITE" ]] && echo "Origin matches" || echo "STOP and review AllowedOrigin"
 ```
 
-Inspect the public API origin privately. It must match the existing API Gateway HTTPS output without a trailing slash or /api suffix. Keep the exact Netlify origin above. If the check fails, reconcile it before releasing. Review the current stack parameters against your local SAM configuration. Never put secret values in template parameters or SAM configuration. See [AWS controls](AWS_DEPLOYMENT.md) for the parameter list.
+Stop on a mismatched API. If `AllowedOrigin` differs, plan a reviewed SAM update before sending browser traffic to Amplify. Use the exact value of `SITE` in both the saved SAM parameter overrides and the change set. This one parameter configures API Gateway CORS and Lambda's `FRONTEND_ORIGINS`. Never use a wildcard or combine domains. Compare the remaining settings with [AWS controls](AWS_DEPLOYMENT.md). Keep secret values out of SAM configuration.
 
 ## 3. Build and verify locally
 
@@ -83,40 +93,56 @@ sam deploy --guided --template-file .aws-sam/build/template.yaml \
   --region "$AWS_REGION" --confirm-changeset
 ```
 
-Keep the existing stack, artifact location, region, model, SecureString **names**, limits and concurrency settings. Choose gemini and the exact Netlify origin. Leave rollback enabled. Review public route exposure and the IAM role before accepting the capability prompt. Reject unexpected stack creation, resource replacements, new permissions or table deletion. Save only reviewed non-secret settings locally. After confirmation, wait for successful completion.
+Keep the existing stack, artifact location, region, model, SecureString **names**, limits and concurrency settings. Confirm the guided values `AIProvider=gemini`, `GeminiModel=gemini-3.5-flash-lite` and `AllowedOrigin=https://wintershield-frontend.amplify.app`. Leave rollback enabled. Review public route exposure and the IAM role before accepting the capability prompt. Reject unexpected stack creation, resource replacements, new permissions or table deletion. Save only reviewed non-secret settings locally. After confirmation, wait for successful completion and repeat section 2 to confirm the effective origin.
+
+## 5. Build and upload a prebuilt ZIP
+
+Run from the repository root after section 1. Stop if any check fails. The script creates a fresh archive to prevent leftover assets from older releases.
 
 ```zsh
-API_BASE_URL=$(stack_output ApiBaseUrl)
-curl -fsS "$API_BASE_URL/api/health"
-curl -i -X OPTIONS "$API_BASE_URL/api/trips/analyze" \
+(
+  set -eu
+  : "${API_BASE_URL:?Set the API origin in section 1}"
+  node -e 'const u=new URL(process.argv[1]); if(u.protocol!=="https:" || u.origin!==process.argv[1]) process.exit(1)' "$API_BASE_URL"
+  VITE_API_BASE_URL="$API_BASE_URL" npm run build
+  grep -Fq "$API_BASE_URL" frontend/dist/assets/*.js
+  archive_dir=$(mktemp -d /private/tmp/wintershield.XXXXXXXX)
+  archive="$archive_dir/wintershield-frontend.zip"
+  (cd frontend/dist && zip -qr "$archive" . -x '*.DS_Store' '__MACOSX/*')
+  unzip -tq "$archive"
+  unzip -Z1 "$archive" | grep -Fx index.html
+  echo "$archive"
+)
+```
+
+1. Inspect the archive. It must contain `index.html` and `assets/` at the root. Exclude source files, backend configuration, credentials and enclosing `dist/` directories. Keep the previous known-good ZIP privately for rollback.
+2. In AWS Amplify open the **existing app and production deployment target** serving [WinterShield AI](https://wintershield-frontend.amplify.app). Confirm the domain. Start a new manual deployment and upload the ZIP printed above. On macOS use Command+Shift+G in the file picker to enter its path.
+3. Select the **prebuilt** upload option so Amplify serves the compiled files directly. Skip source install and build steps. Confirm the target, deploy only after review, wait for success and verify section 6. See [AWS manual deployment guidance](https://docs.aws.amazon.com/amplify/latest/userguide/manual-deploys.html).
+
+The [optional Git build spec](../amplify.yml) describes a separate [Git-connected monorepo build](https://docs.aws.amazon.com/amplify/latest/userguide/monorepo-configuration.html) with app root `frontend`, repository-root build and output `frontend/dist`. It would require a public `VITE_API_BASE_URL` at build time. Manual uploads bypass it. The CloudShell source ZIP and GitHub test workflow are separate from publishing.
+
+## 6. Verify or recover
+
+Run section 1 first. These read-only checks avoid routing and model calls.
+
+```zsh
+curl -fsS -o /dev/null -w 'Frontend HTTP %{http_code}\n' "$SITE/"
+curl -fsSi "$API_BASE_URL/api/health" -H "Origin: $SITE"
+curl -fsSi -X OPTIONS "$API_BASE_URL/api/trips/analyze" \
   -H "Origin: $SITE" -H "Access-Control-Request-Method: POST" \
   -H "Access-Control-Request-Headers: content-type"
 ```
 
-Expect a healthy JSON response and a successful preflight allowing the exact production site, POST and Content-Type.
+Expect frontend and health HTTP 200, WinterShield JSON with `status: ok`, and a successful preflight allowing the exact Amplify origin, POST and Content-Type. Check the allow-origin header on health too. An OPTIONS 204 alone is insufficient. Compare with the [recorded observations](API_VALIDATION.md#amplify-migration).
 
-## 5. Publish the static site only when needed
-
-Build from the same terminal after confirming the production API origin. This block refuses missing or malformed origins.
-
-```zsh
-node -e 'const u=new URL(process.argv[1]); if(u.protocol!=="https:" || u.origin!==process.argv[1]) process.exit(1)' "$API_BASE_URL" &&
-  VITE_API_BASE_URL="$API_BASE_URL" npm run build &&
-  grep -Fl "$API_BASE_URL" frontend/dist/assets/*.js &&
-  open frontend/dist
-```
-
-For a [manual Netlify deploy](https://docs.netlify.com/deploy/create-deploys/), open the existing site's Deploys page. Confirm the site name and record the previous successful deploy. Drag the **frontend/dist directory** containing index.html and assets to the existing site's deployment area. Never upload the repository, the backend or an old ZIP.
-
-For an existing Git-connected project, retain its deployment controls instead. Use the repository root, build command npm run build, publish directory frontend/dist and public VITE_API_BASE_URL. Check its production branch before pushing. No provider keys belong in Netlify.
-
-## 6. Verify or recover
-
-Open the public site on desktop and mobile. Check the network origin, city search, report, checkpoint selection, departure switching and assistant source labels. Only if live verification is approved, run
+Hard-refresh the site on desktop and mobile. Verify that assets load and the browser requests health from the expected API Gateway origin. With approval for provider usage, check city search, one report, checkpoint selection, departure switching and Gemini evidence. Keep trip links private. For a separate live backend smoke test only when needed, run
 
 ```zsh
 npm run validate:deployment -- "$API_BASE_URL" "$SITE"
-aws logs tail "/aws/lambda/$(stack_output BackendFunctionName)" --since 10m --format short
 ```
 
-The smoke test uses a real route, forecast requests and up to two AI requests. Keep logs private. If a frontend regression appears, republish the prior successful Netlify deploy. For backend failures inspect CloudFormation events, allow rollback to finish and rebuild the last verified revision if needed. Never delete the stack to revert code.
+The smoke test uses a real route, forecast requests and up to two AI requests. Keep logs private. For a frontend regression, redeploy the last verified Amplify ZIP. For backend failures inspect CloudFormation events, allow rollback to finish and rebuild the last verified revision if needed. Never delete the stack to revert code.
+
+### Previous host and rollback
+
+Netlify (`https://wintershield-ai.netlify.app`) is the previous host. If an authorized rollback requires it, first confirm a working static build on the existing Netlify site targets the same API. Set `SITE=https://wintershield-ai.netlify.app` and substitute that exact origin for Amplify in the reviewed SAM update and saved parameters. Repeat the checks using the rollback site. Only one origin can use the API from a browser at a time. Returning to Amplify requires restoring its origin through the same process.

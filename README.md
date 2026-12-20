@@ -1,6 +1,6 @@
 # WinterShield AI
 
-**[Try the live demo ↗](https://wintershield-ai.netlify.app/) · [Judge walkthrough](docs/DEMO.md)**
+**[Try the live demo ↗](https://wintershield-frontend.amplify.app/) · [Judge walkthrough](docs/DEMO.md)**
 
 WeMakeDevs × AWS Winter Hacks 2026 · Road travel in India
 
@@ -14,7 +14,7 @@ WeMakeDevs × AWS Winter Hacks 2026 · Road travel in India
 
 ## Quick demo
 
-Explore the [live site](https://wintershield-ai.netlify.app/) in about **80 seconds**. Provider response times may vary.
+Explore the [live site](https://wintershield-frontend.amplify.app/) in about **80 seconds**. Provider response times may vary.
 
 | Time | Action | What to look for |
 | --- | --- | --- |
@@ -23,7 +23,7 @@ Explore the [live site](https://wintershield-ai.netlify.app/) in about **80 seco
 | 40–60 s | Select a different departure in the comparison. | The route stays fixed while arrival times, visibility and regional US AQI update. Look for the lowest available visibility and any gaps. |
 | 60–80 s | Choose **Generate briefing** or ask **What about regional US AQI?** | Check the source label and evidence. When inference is unavailable, the saved report still works. |
 
-**Gemini is the active AI provider.** The optional Amazon Bedrock adapter is currently unavailable. The journey comparison works without AI. This repository includes release-candidate updates. The exact deployed revision and live model responses have not been independently verified for this release.
+**Google Gemini** (`gemini-3.5-flash-lite`) powers the assistant. The optional Amazon Bedrock adapter is currently unavailable due to AWS token throttling. Journey analysis and departure comparisons work without AI.
 
 ## Screenshots
 
@@ -37,9 +37,10 @@ Explore the [live site](https://wintershield-ai.netlify.app/) in about **80 seco
 
 ```mermaid
 flowchart TD
-    Hosting[Netlify · React and Vite] -->|Static site| Browser[Browser]
+    Browser[Browser]
     Browser -->|Map tiles| OSM[OpenStreetMap]
     subgraph AWS["AWS · Europe (Stockholm)"]
+      Hosting[AWS Amplify Hosting · React and Vite] -->|Prebuilt static site| Browser
       Gateway[API Gateway HTTP API] --> Lambda[Lambda · Node.js and Express]
       Lambda --> Trips[(DynamoDB snapshots)]
       Lambda --> Cache[(DynamoDB forecast cache and quotas)]
@@ -56,6 +57,7 @@ flowchart TD
 
 | AWS service | Purpose in WinterShield AI |
 | --- | --- |
+| AWS Amplify Hosting | Serves the prebuilt frontend uploaded as a ZIP, separately from the backend stack. |
 | Amazon API Gateway | Routes six HTTP endpoints, handles browser preflight and throttles public requests. |
 | AWS Lambda | Runs Express, the deterministic comparison engine and the optional assistant on Node.js 22. |
 | Amazon DynamoDB | Stores expiring snapshots, provider cache records and atomic daily usage counters in two on-demand tables. |
@@ -64,7 +66,7 @@ flowchart TD
 | Amazon CloudWatch Logs | Records operational events such as route pattern, status, latency and cache outcomes. |
 | AWS SAM and AWS CloudFormation | Build the Lambda artifact and define the backend resources for reviewed stack updates. |
 
-Netlify hosts the frontend. AWS Amplify is an unused alternative. The Amazon Bedrock adapter is implemented but unavailable for this deployment. Gemini handles model requests. No model is needed for route calculations, forecast alignment or departure ranking.
+The browser calls API Gateway directly. Lambda handles provider requests. No model is needed for route calculations, forecast alignment or departure ranking.
 
 ## How departure comparison works
 
@@ -105,7 +107,7 @@ PORT=5000
 STORAGE_PROVIDER=memory
 ORS_API_KEY=<your-routing-key>
 AI_PROVIDER=gemini
-GEMINI_MODEL=<model-enabled-for-your-account>
+GEMINI_MODEL=gemini-3.5-flash-lite
 GEMINI_API_KEY=<your-gemini-key>
 AI_FALLBACK_ENABLED=false
 ```
@@ -126,16 +128,18 @@ npm run build
 npm run demo:engine
 ```
 
-| Latest local release check | Result |
+| Local release check · 20 December 2026 | Result |
 | --- | --- |
 | Vitest | 237 tests passed across 19 files |
-| Vite production frontend | Build passed |
+| Vite production frontend | Build passed with the production API origin. The prebuilt ZIP passed integrity and root layout checks. |
+
+[Amplify verification](docs/API_VALIDATION.md#amplify-migration) covers public assets, backend health and CORS. The project owner also confirmed a journey and Gemini reply on Amplify. The deployed Git revision remains unverified.
 
 The automated suite mocks external providers. The engine demo is synthetic. Earlier Phase 7 browser checks used a fixture at 320, 375, 768 and 1440 CSS pixels. Historical provider results in the guides are separate from these offline checks. Live validation commands can consume provider quota.
 
 ## Deployment and technical guides
 
-Use the [macOS AWS CLI and SAM CLI runbook](docs/REDEPLOY.md) to update the existing stack and upload the static build to the **existing Netlify site**. The local workflow uses the public API Gateway origin in VITE_API_BASE_URL. CloudShell is unavailable for this project.
+Follow the [manual Amplify ZIP and SAM runbook](docs/REDEPLOY.md). The static site and backend have separate releases. Netlify is the previous host and a rollback option. Production CORS allows one frontend origin at a time.
 
 - [System architecture](docs/ARCHITECTURE.md) and [AWS controls and cleanup](docs/AWS_DEPLOYMENT.md)
 - [Journey engine](docs/JOURNEY_ENGINE.md), [forecast validation](docs/API_VALIDATION.md) and [REST API](docs/BACKEND_API.md)
@@ -149,7 +153,7 @@ Use the [macOS AWS CLI and SAM CLI runbook](docs/REDEPLOY.md) to update the exis
 - Regional US AQI differs from Indian AQI and street-level measurements. Missing data is shown explicitly.
 - There are no authenticated user accounts. Treat temporary trip IDs as private. AI requests may send relevant journey context and questions to Google. Avoid personal details. The public API has rate limits and shared quotas. These do not cap total spending.
 
-Future work includes evaluating forecast alignment against observations, testing multilingual follow-ups, adding authenticated trip access and verifying the optional Bedrock path when account access permits.
+Future work includes evaluating forecast alignment against observations, testing multilingual follow-ups, adding authenticated trip access and verifying the optional Bedrock path once token throttling is resolved.
 
 ## Attribution and licences
 
